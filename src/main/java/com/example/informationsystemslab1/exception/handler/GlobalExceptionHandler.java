@@ -5,7 +5,9 @@ import com.example.informationsystemslab1.exception.custom.EntityNotFoundExcepti
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -60,6 +62,23 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleBadCredentials(BadCredentialsException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         problemDetail.setTitle("Authentication failed");
+        return problemDetail;
+    }
+
+    // приходит из SecurityConfig (authenticationEntryPoint): аноним на закрытом ресурсе.
+    // BadCredentialsException тоже AuthenticationException, но для неё выше есть более конкретный обработчик
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication required");
+        problemDetail.setTitle("Unauthorized");
+        return problemDetail;
+    }
+
+    // приходит из SecurityConfig (accessDeniedHandler): вошёл, но нет нужной роли, или denyAll
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access denied");
+        problemDetail.setTitle("Forbidden");
         return problemDetail;
     }
 
