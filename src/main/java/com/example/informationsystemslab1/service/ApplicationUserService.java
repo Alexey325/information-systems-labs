@@ -15,6 +15,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class ApplicationUserService implements UserDetailsService {
 
@@ -55,10 +57,24 @@ public class ApplicationUserService implements UserDetailsService {
         return userMapper.toDto(userRepository.save(user));
     }
 
+    public List<UserResponseDto> findAll() {
+        return userRepository.findAll()
+                .stream().map(userMapper::toDto).toList();
+    }
+
     public UserResponseDto getByUsername(String username) {
         ApplicationUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationUser.class, username));
 
         return userMapper.toDto(user);
+    }
+
+    public UserResponseDto promote(Long id) {
+        ApplicationUser user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(ApplicationUser.class, id));
+
+        user.setRole(Role.ADMIN);
+
+        return userMapper.toDto(userRepository.save(user));
     }
 }

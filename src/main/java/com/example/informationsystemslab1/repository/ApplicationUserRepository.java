@@ -11,5 +11,7 @@ public interface ApplicationUserRepository extends JpaRepository<ApplicationUser
 
     Optional<ApplicationUser> findByUsername(String username);
 
+    Optional<ApplicationUser> findById(Long id);
+
     boolean existsByUsername(String username);
 }
