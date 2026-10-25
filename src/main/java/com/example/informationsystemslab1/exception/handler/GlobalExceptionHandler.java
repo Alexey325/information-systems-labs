@@ -8,6 +8,7 @@ import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -65,8 +66,6 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    // приходит из SecurityConfig (authenticationEntryPoint): аноним на закрытом ресурсе.
-    // BadCredentialsException тоже AuthenticationException, но для неё выше есть более конкретный обработчик
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication required");
@@ -74,7 +73,14 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    // приходит из SecurityConfig (accessDeniedHandler): вошёл, но нет нужной роли, или denyAll
+    // нет/неверный CSRF-токен в POST/PUT/DELETE
+    @ExceptionHandler(CsrfException.class)
+    public ProblemDetail handleCsrf(CsrfException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Invalid or missing CSRF token");
+        problemDetail.setTitle("CSRF check failed");
+        return problemDetail;
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail handleAccessDenied(AccessDeniedException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access denied");

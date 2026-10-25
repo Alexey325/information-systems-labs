@@ -45,8 +45,8 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
 
-                // включённый CSRF требует токен в каждом POST/PUT/DELETE, которого фронтенд не шлёт
-                .csrf(csrf -> csrf.disable())
+                // токен в cookie XSRF-TOKEN, каждый POST/PUT/DELETE обязан вернуть его в заголовке X-XSRF-TOKEN, иначе 403.
+                .csrf(csrf -> csrf.spa())
 
                 // отказы в доступе по дефолту обрабатываются в фильтрах, до Spring MVC
                 .exceptionHandling(exceptions -> exceptions
