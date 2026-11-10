@@ -5,3 +5,24 @@
 .tabs {
     padding: 0 16px;
 }
+
+.userBlock {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.username {
+    font-weight: 600;
+}
+
+.roleBadge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--color-bg-subtle);
+    color: var(--color-accent);
+    box-shadow: var(--shadow-small);
+}

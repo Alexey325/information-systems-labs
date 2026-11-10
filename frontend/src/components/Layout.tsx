@@ -1,5 +1,7 @@
-import { AppBar, Toolbar, Typography, Tabs, Tab } from '@mui/material';
+import { AppBar, Toolbar, Typography, Tabs, Tab, Button } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import styles from './Layout.module.css';
 
 const NAV_ITEMS = [
@@ -10,12 +12,21 @@ const NAV_ITEMS = [
     { label: 'Спецоперации', path: '/special-operations' },
 ];
 
+const ADMIN_NAV_ITEMS = [{ label: 'Пользователи', path: '/users' }];
+
 function Layout() {
     const location = useLocation();
     const navigate = useNavigate();
+    const { user, isAdmin, logout } = useAuth();
+
+    // вкладка "Пользователи" — только админу (сама страница дополнительно закрыта RequireAdmin и бэкендом)
+    const navItems = isAdmin ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS] : NAV_ITEMS;
     const currentTab =
-        NAV_ITEMS.find((item) => item.path === location.pathname)?.path ??
-        false;
+        navItems.find((item) => item.path === location.pathname)?.path ?? false;
+
+    function handleLogout() {
+        logout().then(() => navigate('/login', { replace: true }));
+    }
 
     return (
         <>
@@ -24,13 +35,27 @@ function Layout() {
                     <Typography variant="h6" className={styles.brand}>
                         Information Systems Lab 1
                     </Typography>
+                    <div className={styles.userBlock}>
+                        <span className={styles.username}>
+                            {user?.username}
+                        </span>
+                        <span className={styles.roleBadge}>{user?.role}</span>
+                        <Button
+                            color="inherit"
+                            size="small"
+                            startIcon={<LogoutIcon />}
+                            onClick={handleLogout}
+                        >
+                            Выйти
+                        </Button>
+                    </div>
                 </Toolbar>
                 <Tabs
                     value={currentTab}
                     onChange={(_, value: string) => navigate(value)}
                     className={styles.tabs}
                 >
-                    {NAV_ITEMS.map((item) => (
+                    {navItems.map((item) => (
                         <Tab
                             key={item.path}
                             label={item.label}

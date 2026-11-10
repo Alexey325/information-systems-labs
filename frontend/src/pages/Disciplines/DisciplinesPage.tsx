@@ -18,10 +18,13 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { deleteDiscipline, fetchDisciplines } from '../../api/disciplines';
 import type { Discipline } from '../../types/discipline';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import { useAuth } from '../../auth/AuthContext';
 import DisciplineDialog from './DisciplineDialog';
 import styles from './DisciplinesPage.module.css';
 
 function DisciplinesPage() {
+    const { isAdmin } = useAuth();
     const [disciplines, setDisciplines] = useState<Discipline[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -79,9 +82,15 @@ function DisciplinesPage() {
             </Paper>
 
             <Paper className={styles.actionsCard}>
-                <Button variant="contained" onClick={handleAdd}>
-                    + Добавить Discipline
-                </Button>
+                <AdminOnlyTooltip>
+                    <Button
+                        variant="contained"
+                        onClick={handleAdd}
+                        disabled={!isAdmin}
+                    >
+                        + Добавить Discipline
+                    </Button>
+                </AdminOnlyTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -128,20 +137,28 @@ function DisciplinesPage() {
                                             .join(', ') || '—'}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => handleEdit(d)}
-                                            aria-label={`Редактировать ${d.name}`}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </IconButton>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => handleDeleteClick(d)}
-                                            aria-label={`Удалить ${d.name}`}
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </IconButton>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleEdit(d)}
+                                                disabled={!isAdmin}
+                                                aria-label={`Редактировать ${d.name}`}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() =>
+                                                    handleDeleteClick(d)
+                                                }
+                                                disabled={!isAdmin}
+                                                aria-label={`Удалить ${d.name}`}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

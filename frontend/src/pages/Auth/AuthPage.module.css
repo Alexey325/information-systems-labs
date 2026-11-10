@@ -1,0 +1,64 @@
+.card {
+    width: 100%;
+    max-width: 420px;
+    padding: 32px;
+    box-sizing: border-box;
+}
+
+.header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.title {
+    font-weight: 700 !important;
+}
+
+/* та же pill-плашка, что "Всего: N" на страницах списков */
+.badge {
+    display: inline-block;
+    background: var(--color-bg-subtle);
+    color: var(--color-accent);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-small);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* поля с мягкой тенью, как фильтры на странице LabWork */
+.field :global(.MuiOutlinedInput-root) {
+    box-shadow: var(--shadow-small);
+    background: #ffffff;
+}
+
+.submit {
+    margin-top: 4px !important;
+}
+
+.footer {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}
+
+.link {
+    color: var(--color-accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link:hover {
+    text-decoration: underline;
+}

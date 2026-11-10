@@ -7,7 +7,8 @@ export default defineConfig({
     server: {
         proxy: {
             '/api': {
-                target: 'http://localhost:8080',
+                // по умолчанию локальный бэкенд; для теста/туннеля на helios: API_TARGET=http://localhost:23456 npm run dev
+                target: process.env.API_TARGET ?? 'http://localhost:8080',
                 changeOrigin: true,
             },
         },

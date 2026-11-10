@@ -22,6 +22,8 @@ import { deleteLabWork, fetchLabWorks } from '../../api/labworks';
 import type { LabWork } from '../../types/labwork';
 import type { Page } from '../../types/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import { useAuth } from '../../auth/AuthContext';
 import LabWorkDialog from './LabWorkDialog';
 import styles from './LabWorksPage.module.css';
 
@@ -40,6 +42,7 @@ const EMPTY_PAGE: Page<LabWork> = {
 };
 
 function LabWorksPage() {
+    const { isAdmin } = useAuth();
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [sortField, setSortField] = useState<SortField>(null);
@@ -150,9 +153,15 @@ function LabWorksPage() {
                         }}
                     />
                 </div>
-                <Button variant="contained" onClick={handleAdd}>
-                    + Добавить LabWork
-                </Button>
+                <AdminOnlyTooltip>
+                    <Button
+                        variant="contained"
+                        onClick={handleAdd}
+                        disabled={!isAdmin}
+                    >
+                        + Добавить LabWork
+                    </Button>
+                </AdminOnlyTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -255,22 +264,28 @@ function LabWorksPage() {
                                         {lw.tunedInWork}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => handleEdit(lw)}
-                                            aria-label={`Редактировать ${lw.name}`}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </IconButton>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() =>
-                                                handleDeleteClick(lw)
-                                            }
-                                            aria-label={`Удалить ${lw.name}`}
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </IconButton>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleEdit(lw)}
+                                                disabled={!isAdmin}
+                                                aria-label={`Редактировать ${lw.name}`}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() =>
+                                                    handleDeleteClick(lw)
+                                                }
+                                                disabled={!isAdmin}
+                                                aria-label={`Удалить ${lw.name}`}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

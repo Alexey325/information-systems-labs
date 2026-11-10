@@ -18,10 +18,13 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { deleteLocation, fetchLocations } from '../../api/locations';
 import type { Location } from '../../types/location';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import { useAuth } from '../../auth/AuthContext';
 import LocationDialog from './LocationDialog';
 import styles from './LocationsPage.module.css';
 
 function LocationsPage() {
+    const { isAdmin } = useAuth();
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -80,9 +83,15 @@ function LocationsPage() {
             </Paper>
 
             <Paper className={styles.actionsCard}>
-                <Button variant="contained" onClick={handleAdd}>
-                    + Добавить Location
-                </Button>
+                <AdminOnlyTooltip>
+                    <Button
+                        variant="contained"
+                        onClick={handleAdd}
+                        disabled={!isAdmin}
+                    >
+                        + Добавить Location
+                    </Button>
+                </AdminOnlyTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -141,20 +150,28 @@ function LocationsPage() {
                                             .join(', ') || '—'}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => handleEdit(l)}
-                                            aria-label={`Редактировать Location #${l.id}`}
-                                        >
-                                            <EditIcon fontSize="small" />
-                                        </IconButton>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => handleDeleteClick(l)}
-                                            aria-label={`Удалить Location #${l.id}`}
-                                        >
-                                            <DeleteIcon fontSize="small" />
-                                        </IconButton>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() => handleEdit(l)}
+                                                disabled={!isAdmin}
+                                                aria-label={`Редактировать Location #${l.id}`}
+                                            >
+                                                <EditIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
+                                        <AdminOnlyTooltip>
+                                            <IconButton
+                                                size="small"
+                                                onClick={() =>
+                                                    handleDeleteClick(l)
+                                                }
+                                                disabled={!isAdmin}
+                                                aria-label={`Удалить Location #${l.id}`}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        </AdminOnlyTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

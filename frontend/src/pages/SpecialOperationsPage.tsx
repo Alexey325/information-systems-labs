@@ -26,6 +26,8 @@ import { fetchDisciplines } from '../api/disciplines';
 import type { LabWork, NameCount } from '../types/labwork';
 import type { DisciplineRef } from '../types/labwork';
 import ConfirmDialog from '../components/ConfirmDialog';
+import AdminOnlyTooltip from '../components/AdminOnlyTooltip';
+import { useAuth } from '../auth/AuthContext';
 import styles from './SpecialOperationsPage.module.css';
 
 function errorMessage(err: unknown): string {
@@ -36,6 +38,7 @@ function errorMessage(err: unknown): string {
 }
 
 function SpecialOperationsPage() {
+    const { isAdmin } = useAuth();
     const [labWorks, setLabWorks] = useState<LabWork[]>([]);
     const [disciplines, setDisciplines] = useState<DisciplineRef[]>([]);
 
@@ -289,6 +292,7 @@ function SpecialOperationsPage() {
                             onChange={(e) =>
                                 setDeleteSelectedId(e.target.value)
                             }
+                            disabled={!isAdmin}
                         >
                             {labWorks.map((lw) => (
                                 <MenuItem key={lw.id} value={String(lw.id)}>
@@ -296,13 +300,15 @@ function SpecialOperationsPage() {
                                 </MenuItem>
                             ))}
                         </TextField>
-                        <Button
-                            variant="contained"
-                            disabled={!deleteSelectedId}
-                            onClick={() => setDeleteConfirmOpen(true)}
-                        >
-                            Удалить
-                        </Button>
+                        <AdminOnlyTooltip>
+                            <Button
+                                variant="contained"
+                                disabled={!isAdmin || !deleteSelectedId}
+                                onClick={() => setDeleteConfirmOpen(true)}
+                            >
+                                Удалить
+                            </Button>
+                        </AdminOnlyTooltip>
                     </div>
                     {deleteError && (
                         <Alert severity="error">{deleteError}</Alert>
@@ -332,6 +338,7 @@ function SpecialOperationsPage() {
                             onChange={(e) =>
                                 setTargetDisciplineId(e.target.value)
                             }
+                            disabled={!isAdmin}
                         >
                             {disciplines.map((d) => (
                                 <MenuItem key={d.id} value={String(d.id)}>
@@ -339,13 +346,19 @@ function SpecialOperationsPage() {
                                 </MenuItem>
                             ))}
                         </TextField>
-                        <Button
-                            variant="contained"
-                            disabled={!targetDisciplineId || addLoading}
-                            onClick={handleAddHardest}
-                        >
-                            Добавить
-                        </Button>
+                        <AdminOnlyTooltip>
+                            <Button
+                                variant="contained"
+                                disabled={
+                                    !isAdmin ||
+                                    !targetDisciplineId ||
+                                    addLoading
+                                }
+                                onClick={handleAddHardest}
+                            >
+                                Добавить
+                            </Button>
+                        </AdminOnlyTooltip>
                     </div>
                     {addError && <Alert severity="error">{addError}</Alert>}
                     {addResult && (
