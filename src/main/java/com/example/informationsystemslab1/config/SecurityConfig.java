@@ -1,6 +1,7 @@
 package com.example.informationsystemslab1.config;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,9 +14,11 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -27,6 +30,9 @@ public class SecurityConfig {
     private static final String[] GET_BY_ID_PATHS = Arrays.stream(RESOURCES)
             .map(resource -> "/api/" + resource + "/" + ID_PATTERN)
             .toArray(String[]::new);
+
+    @Value("${cors.allowed-origin:http://localhost:5173}")
+    private String allowedOrigin;
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -44,6 +50,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         .anyRequest().denyAll()
                 )
+
+                .cors(cors -> cors.configurationSource(request -> {
+                    CorsConfiguration config = new CorsConfiguration();
+                    config.setAllowedOrigins(List.of(allowedOrigin));
+                    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                    config.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
+                    config.setAllowCredentials(true);
+                    return config;
+                }))
 
                 // токен в cookie XSRF-TOKEN, каждый POST/PUT/DELETE обязан вернуть его в заголовке X-XSRF-TOKEN, иначе 403.
                 .csrf(csrf -> csrf.spa())
