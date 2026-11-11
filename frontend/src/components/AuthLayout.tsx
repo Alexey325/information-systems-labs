@@ -2,7 +2,6 @@ import { AppBar, Toolbar, Typography } from '@mui/material';
 import { Outlet } from 'react-router-dom';
 import styles from './AuthLayout.module.css';
 
-// обёртка для страниц входа/регистрации: та же шапка, что в основном Layout, но без вкладок и пользователя
 function AuthLayout() {
     return (
         <>

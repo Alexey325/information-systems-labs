@@ -19,7 +19,6 @@ function Layout() {
     const navigate = useNavigate();
     const { user, isAdmin, logout } = useAuth();
 
-    // вкладка "Пользователи" — только админу (сама страница дополнительно закрыта RequireAdmin и бэкендом)
     const navItems = isAdmin ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS] : NAV_ITEMS;
     const currentTab =
         navItems.find((item) => item.path === location.pathname)?.path ?? false;

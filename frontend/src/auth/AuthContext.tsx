@@ -17,16 +17,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
-    // пока не знаем ответ /me — не показываем ни приложение, ни экран входа (иначе он "мелькнёт")
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // любой 401 из apiFetch (сессия пропала, бэкенд перезапустили) -> пользователь сброшен,
-        // охранник маршрутов сам уведёт на /login
         setUnauthorizedHandler(() => setUser(null));
 
-        // кто я? сессия хранится в HttpOnly-cookie, JS её не видит — спрашиваем сервер.
-        // этот же запрос выдаёт cookie XSRF-TOKEN, нужную для входа
         authApi
             .fetchMe()
             .then(setUser)

@@ -22,7 +22,6 @@ function App() {
             <BrowserRouter>
                 <AuthProvider>
                     <Routes>
-                        {/* открытые страницы — своя шапка без вкладок */}
                         <Route element={<AuthLayout />}>
                             <Route path="/login" element={<LoginPage />} />
                             <Route
@@ -31,7 +30,6 @@ function App() {
                             />
                         </Route>
 
-                        {/* всё остальное — только для вошедших */}
                         <Route element={<RequireAuth />}>
                             <Route element={<Layout />}>
                                 <Route path="/" element={<LabWorksPage />} />

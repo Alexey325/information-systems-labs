@@ -30,7 +30,6 @@ function RegisterPage() {
         setSubmitting(true);
 
         register({ username, password })
-            // без автовхода: после регистрации — на страницу входа с подставленным логином
             .then((created) =>
                 navigate('/login', {
                     state: { registeredUsername: created.username },
@@ -38,7 +37,6 @@ function RegisterPage() {
             )
             .catch((err: unknown) => {
                 if (err instanceof ApiError && err.status === 400) {
-                    // ошибки валидации полей (@NotBlank, @MaxBytes) — под нужными полями
                     const errors: FieldErrors = {};
                     for (const fe of err.problemDetail?.errors ?? []) {
                         if (

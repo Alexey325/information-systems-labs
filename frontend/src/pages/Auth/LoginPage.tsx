@@ -22,7 +22,6 @@ function LoginPage() {
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
-    // уже вошёл (например, открыл /login вручную) — на главную
     if (user) {
         return <Navigate to="/" replace />;
     }

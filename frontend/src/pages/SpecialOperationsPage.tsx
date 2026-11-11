@@ -57,7 +57,6 @@ function SpecialOperationsPage() {
             .catch(() => setLabWorks([]));
     }
 
-    // 1. Максимальный tunedInWork
     const [maxLoading, setMaxLoading] = useState(false);
     const [maxError, setMaxError] = useState<string | null>(null);
     const [maxResult, setMaxResult] = useState<LabWork | null>(null);
@@ -71,7 +70,6 @@ function SpecialOperationsPage() {
             .finally(() => setMaxLoading(false));
     }
 
-    // 2. Группировка по name
     const [groupedLoading, setGroupedLoading] = useState(false);
     const [groupedError, setGroupedError] = useState<string | null>(null);
     const [groupedResult, setGroupedResult] = useState<NameCount[] | null>(
@@ -87,7 +85,6 @@ function SpecialOperationsPage() {
             .finally(() => setGroupedLoading(false));
     }
 
-    // 3. minimalPoint больше заданного
     const [threshold, setThreshold] = useState('0');
     const [minPointLoading, setMinPointLoading] = useState(false);
     const [minPointError, setMinPointError] = useState<string | null>(null);
@@ -104,7 +101,6 @@ function SpecialOperationsPage() {
             .finally(() => setMinPointLoading(false));
     }
 
-    // 4. Удалить LabWork из программы дисциплины
     const [deleteSelectedId, setDeleteSelectedId] = useState('');
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -123,7 +119,6 @@ function SpecialOperationsPage() {
             .finally(() => setDeleteConfirmOpen(false));
     }
 
-    // 5. Добавить 3 самых сложных LabWork в дисциплину
     const [targetDisciplineId, setTargetDisciplineId] = useState('');
     const [addLoading, setAddLoading] = useState(false);
     const [addError, setAddError] = useState<string | null>(null);

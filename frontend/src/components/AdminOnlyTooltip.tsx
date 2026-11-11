@@ -6,8 +6,7 @@ interface AdminOnlyTooltipProps {
     children: ReactElement;
 }
 
-// подсказка "Только для администратора" над неактивной кнопкой у USER.
-// disabled-кнопка не генерирует событий мыши, поэтому Tooltip вешается на обёртку <span>
+// disabled-кнопка не генерирует событий мыши, поэтому Tooltip — на обёртке <span>
 function AdminOnlyTooltip({ children }: AdminOnlyTooltipProps) {
     const { isAdmin } = useAuth();
 

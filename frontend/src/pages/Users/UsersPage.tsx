@@ -41,7 +41,6 @@ function UsersPage() {
         const target = promoteTarget;
         promoteUser(target.id)
             .then(() => {
-                // в сессии пользователя лежит снимок прав на момент входа
                 setInfo(
                     `${target.username} теперь ADMIN. Новая роль вступит в силу после его повторного входа.`,
                 );
