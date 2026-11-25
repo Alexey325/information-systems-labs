@@ -20,11 +20,13 @@ import type { Person } from '../../types/person';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
 import { useAuth } from '../../auth/AuthContext';
+import { useDataVersion } from '../../events/dataChanges';
 import PersonDialog from './PersonDialog';
 import styles from './PeoplePage.module.css';
 
 function PeoplePage() {
     const { isAdmin } = useAuth();
+    const dataVersion = useDataVersion('PEOPLE');
     const [people, setPeople] = useState<Person[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -35,13 +37,23 @@ function PeoplePage() {
     const [deleteTarget, setDeleteTarget] = useState<Person | null>(null);
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         setError(null);
         fetchPeople()
-            .then(setPeople)
-            .catch((err: Error) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [refreshKey]);
+            .then((items) => {
+                if (current) setPeople(items);
+            })
+            .catch((err: Error) => {
+                if (current) setError(err.message);
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => {
+            current = false;
+        };
+    }, [refreshKey, dataVersion]);
 
     function handleAdd() {
         setEditingPerson(null);

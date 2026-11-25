@@ -7,9 +7,11 @@ import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
 import com.example.informationsystemslab1.entity.Coordinates;
 import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.entity.LabWork;
+import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.mapper.LabWorkMapper;
 import com.example.informationsystemslab1.repository.LabWorkRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import static com.example.informationsystemslab1.event.DataChanged.Resource.DISCIPLINES;
+import static com.example.informationsystemslab1.event.DataChanged.Resource.LAB_WORKS;
+import static com.example.informationsystemslab1.event.DataChanged.Resource.PEOPLE;
+
 @Service
 public class LabWorkService {
 
@@ -29,17 +35,20 @@ public class LabWorkService {
     private final DisciplineService disciplineService;
     private final PersonService personService;
     private final LabWorkMapper labWorkMapper;
+    private final ApplicationEventPublisher events;
 
     public LabWorkService(
             LabWorkRepository labWorkRepository,
             DisciplineService disciplineService,
             PersonService personService,
-            LabWorkMapper labWorkMapper
+            LabWorkMapper labWorkMapper,
+            ApplicationEventPublisher events
     ) {
         this.labWorkRepository = labWorkRepository;
         this.disciplineService = disciplineService;
         this.personService = personService;
         this.labWorkMapper = labWorkMapper;
+        this.events = events;
     }
 
     @Transactional
@@ -64,7 +73,9 @@ public class LabWorkService {
         labWork.setAuthors(personService.findAllByIds(dto.authorsIds()));
         labWork.setCreationDate(LocalDate.now());
 
-        return labWorkMapper.toDto(labWorkRepository.saveAndFlush(labWork));
+        LabWork saved = labWorkRepository.saveAndFlush(labWork);
+        events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE));
+        return labWorkMapper.toDto(saved);
     }
 
     public Page<LabWorkResponseDto> findAll(String name, String description, Pageable pageable) {
@@ -111,7 +122,9 @@ public class LabWorkService {
         labWork.setDiscipline(newDiscipline);
         labWork.setAuthors(personService.findAllByIds(dto.authorsIds()));
 
-        return labWorkMapper.toDto(labWorkRepository.save(labWork));
+        LabWork saved = labWorkRepository.save(labWork);
+        events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE));
+        return labWorkMapper.toDto(saved);
     }
 
     @Transactional
@@ -121,6 +134,7 @@ public class LabWorkService {
         discipline.setLabsCount(discipline.getLabsCount() - 1);
 
         labWorkRepository.delete(labWork);
+        events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE));
     }
 
 
@@ -166,7 +180,13 @@ public class LabWorkService {
             labWork.setDiscipline(targetDiscipline);
         }
 
-        return labWorkRepository.saveAll(hardest).stream()
+        if (hardest.isEmpty()) {
+            return List.of();
+        }
+
+        List<LabWork> saved = labWorkRepository.saveAll(hardest);
+        events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES));
+        return saved.stream()
                 .map(labWorkMapper::toDto)
                 .toList();
     }

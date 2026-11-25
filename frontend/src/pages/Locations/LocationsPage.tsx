@@ -20,11 +20,13 @@ import type { Location } from '../../types/location';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
 import { useAuth } from '../../auth/AuthContext';
+import { useDataVersion } from '../../events/dataChanges';
 import LocationDialog from './LocationDialog';
 import styles from './LocationsPage.module.css';
 
 function LocationsPage() {
     const { isAdmin } = useAuth();
+    const dataVersion = useDataVersion('LOCATIONS');
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -37,13 +39,23 @@ function LocationsPage() {
     const [deleteTarget, setDeleteTarget] = useState<Location | null>(null);
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         setError(null);
         fetchLocations()
-            .then(setLocations)
-            .catch((err: Error) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [refreshKey]);
+            .then((items) => {
+                if (current) setLocations(items);
+            })
+            .catch((err: Error) => {
+                if (current) setError(err.message);
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => {
+            current = false;
+        };
+    }, [refreshKey, dataVersion]);
 
     function handleAdd() {
         setEditingLocation(null);

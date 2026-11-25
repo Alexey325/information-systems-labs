@@ -28,6 +28,7 @@ import type { DisciplineRef } from '../types/labwork';
 import ConfirmDialog from '../components/ConfirmDialog';
 import AdminOnlyTooltip from '../components/AdminOnlyTooltip';
 import { useAuth } from '../auth/AuthContext';
+import { useDataVersion } from '../events/dataChanges';
 import styles from './SpecialOperationsPage.module.css';
 
 function errorMessage(err: unknown): string {
@@ -39,23 +40,39 @@ function errorMessage(err: unknown): string {
 
 function SpecialOperationsPage() {
     const { isAdmin } = useAuth();
+    const labWorksVersion = useDataVersion('LAB_WORKS');
+    const disciplinesVersion = useDataVersion('DISCIPLINES');
     const [labWorks, setLabWorks] = useState<LabWork[]>([]);
     const [disciplines, setDisciplines] = useState<DisciplineRef[]>([]);
+    const [labWorksRefreshKey, setLabWorksRefreshKey] = useState(0);
 
     useEffect(() => {
+        let current = true;
         fetchLabWorks({ page: 0, size: 200 })
-            .then((page) => setLabWorks(page.content))
-            .catch(() => setLabWorks([]));
-        fetchDisciplines()
-            .then(setDisciplines)
-            .catch(() => setDisciplines([]));
-    }, []);
+            .then((page) => {
+                if (current) setLabWorks(page.content);
+            })
+            .catch(() => {
+                if (current) setLabWorks([]);
+            });
+        return () => {
+            current = false;
+        };
+    }, [labWorksVersion, labWorksRefreshKey]);
 
-    function reloadLabWorks() {
-        fetchLabWorks({ page: 0, size: 200 })
-            .then((page) => setLabWorks(page.content))
-            .catch(() => setLabWorks([]));
-    }
+    useEffect(() => {
+        let current = true;
+        fetchDisciplines()
+            .then((items) => {
+                if (current) setDisciplines(items);
+            })
+            .catch(() => {
+                if (current) setDisciplines([]);
+            });
+        return () => {
+            current = false;
+        };
+    }, [disciplinesVersion]);
 
     const [maxLoading, setMaxLoading] = useState(false);
     const [maxError, setMaxError] = useState<string | null>(null);
@@ -113,7 +130,7 @@ function SpecialOperationsPage() {
             .then(() => {
                 setDeleteDone(`LabWork #${id} удалён.`);
                 setDeleteSelectedId('');
-                reloadLabWorks();
+                setLabWorksRefreshKey((key) => key + 1);
             })
             .catch((err: unknown) => setDeleteError(errorMessage(err)))
             .finally(() => setDeleteConfirmOpen(false));
@@ -130,7 +147,7 @@ function SpecialOperationsPage() {
         addHardestToDiscipline(Number(targetDisciplineId))
             .then((result) => {
                 setAddResult(result);
-                reloadLabWorks();
+                setLabWorksRefreshKey((key) => key + 1);
             })
             .catch((err: unknown) => setAddError(errorMessage(err)))
             .finally(() => setAddLoading(false));
@@ -138,6 +155,9 @@ function SpecialOperationsPage() {
 
     const deleteTarget = labWorks.find(
         (lw) => String(lw.id) === deleteSelectedId,
+    );
+    const targetDiscipline = disciplines.find(
+        (discipline) => String(discipline.id) === targetDisciplineId,
     );
 
     return (
@@ -283,7 +303,7 @@ function SpecialOperationsPage() {
                             className={styles.field}
                             label="LabWork"
                             select
-                            value={deleteSelectedId}
+                            value={deleteTarget ? deleteSelectedId : ''}
                             onChange={(e) =>
                                 setDeleteSelectedId(e.target.value)
                             }
@@ -298,7 +318,7 @@ function SpecialOperationsPage() {
                         <AdminOnlyTooltip>
                             <Button
                                 variant="contained"
-                                disabled={!isAdmin || !deleteSelectedId}
+                                disabled={!isAdmin || !deleteTarget}
                                 onClick={() => setDeleteConfirmOpen(true)}
                             >
                                 Удалить
@@ -329,7 +349,7 @@ function SpecialOperationsPage() {
                             className={styles.field}
                             label="Дисциплина"
                             select
-                            value={targetDisciplineId}
+                            value={targetDiscipline ? targetDisciplineId : ''}
                             onChange={(e) =>
                                 setTargetDisciplineId(e.target.value)
                             }
@@ -346,7 +366,7 @@ function SpecialOperationsPage() {
                                 variant="contained"
                                 disabled={
                                     !isAdmin ||
-                                    !targetDisciplineId ||
+                                    !targetDiscipline ||
                                     addLoading
                                 }
                                 onClick={handleAddHardest}

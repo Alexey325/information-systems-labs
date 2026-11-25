@@ -4,15 +4,21 @@ import com.example.informationsystemslab1.dto.request.create.CreateDisciplineDto
 import com.example.informationsystemslab1.dto.request.update.UpdateDisciplineDto;
 import com.example.informationsystemslab1.dto.response.DisciplineResponseDto;
 import com.example.informationsystemslab1.entity.Discipline;
+import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.mapper.DisciplineMapper;
 import com.example.informationsystemslab1.repository.DisciplineRepository;
 import com.example.informationsystemslab1.repository.LabWorkRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+
+import static com.example.informationsystemslab1.event.DataChanged.Resource.DISCIPLINES;
+import static com.example.informationsystemslab1.event.DataChanged.Resource.LAB_WORKS;
 
 @Service
 public class DisciplineService {
@@ -20,19 +26,29 @@ public class DisciplineService {
     private final DisciplineRepository disciplineRepository;
     private final LabWorkRepository labWorkRepository;
     private final DisciplineMapper disciplineMapper;
+    private final ApplicationEventPublisher events;
 
-    public DisciplineService(DisciplineRepository disciplineRepository, LabWorkRepository labWorkRepository, DisciplineMapper disciplineMapper) {
+    public DisciplineService(
+            DisciplineRepository disciplineRepository,
+            LabWorkRepository labWorkRepository,
+            DisciplineMapper disciplineMapper,
+            ApplicationEventPublisher events
+    ) {
         this.disciplineRepository = disciplineRepository;
         this.labWorkRepository = labWorkRepository;
         this.disciplineMapper = disciplineMapper;
+        this.events = events;
     }
 
+    @Transactional
     public DisciplineResponseDto create(CreateDisciplineDto dto) {
         Discipline discipline = new Discipline();
         discipline.setName(dto.name());
         discipline.setLabsCount(0);
 
-        return disciplineMapper.toDto(disciplineRepository.save(discipline));
+        Discipline saved = disciplineRepository.saveAndFlush(discipline);
+        events.publishEvent(new DataChanged(DISCIPLINES));
+        return disciplineMapper.toDto(saved);
     }
 
     public List<DisciplineResponseDto> findAll() {
@@ -55,14 +71,18 @@ public class DisciplineService {
         return optionalDiscipline.get();
     }
 
+    @Transactional
     public DisciplineResponseDto update(Long id, UpdateDisciplineDto dto) {
         Discipline discipline = getEntityById(id);
 
         discipline.setName(dto.name());
 
-        return disciplineMapper.toDto(disciplineRepository.save(discipline));
+        Discipline saved = disciplineRepository.save(discipline);
+        events.publishEvent(new DataChanged(DISCIPLINES, LAB_WORKS));
+        return disciplineMapper.toDto(saved);
     }
 
+    @Transactional
     public void delete(Long id) {
         if (!disciplineRepository.existsById(id)) {
             throw new EntityNotFoundException(Discipline.class, id);
@@ -74,5 +94,6 @@ public class DisciplineService {
         }
 
         disciplineRepository.deleteById(id);
+        events.publishEvent(new DataChanged(DISCIPLINES));
     }
 }

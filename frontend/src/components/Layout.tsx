@@ -2,6 +2,7 @@ import { AppBar, Toolbar, Typography, Tabs, Tab, Button } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { useDataChangeStream } from '../events/dataChanges';
 import styles from './Layout.module.css';
 
 const NAV_ITEMS = [
@@ -18,6 +19,7 @@ function Layout() {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAdmin, logout } = useAuth();
+    const dataVersions = useDataChangeStream();
 
     const navItems = isAdmin ? [...NAV_ITEMS, ...ADMIN_NAV_ITEMS] : NAV_ITEMS;
     const currentTab =
@@ -63,7 +65,7 @@ function Layout() {
                     ))}
                 </Tabs>
             </AppBar>
-            <Outlet />
+            <Outlet context={dataVersions} />
         </>
     );
 }

@@ -13,6 +13,7 @@ import {
 import { ApiError } from '../../api/client';
 import { createPerson, updatePerson } from '../../api/people';
 import { fetchLocations } from '../../api/locations';
+import { useDataVersion } from '../../events/dataChanges';
 import type { Color, Country, Person } from '../../types/person';
 import { COLORS, COUNTRIES } from '../../types/person';
 import type { LocationRef } from '../../types/location';
@@ -55,6 +56,7 @@ interface PersonDialogProps {
 }
 
 function PersonDialog({ open, person, onClose, onSaved }: PersonDialogProps) {
+    const locationsVersion = useDataVersion('LOCATIONS');
     const [form, setForm] = useState<FormState>(EMPTY_FORM);
     const [locations, setLocations] = useState<LocationRef[]>([]);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -70,10 +72,18 @@ function PersonDialog({ open, person, onClose, onSaved }: PersonDialogProps) {
 
     useEffect(() => {
         if (!open) return;
+        let current = true;
         fetchLocations()
-            .then(setLocations)
-            .catch(() => setLocations([]));
-    }, [open]);
+            .then((items) => {
+                if (current) setLocations(items);
+            })
+            .catch(() => {
+                if (current) setLocations([]);
+            });
+        return () => {
+            current = false;
+        };
+    }, [open, locationsVersion]);
 
     function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
         setForm((prev) => ({ ...prev, [key]: value }));

@@ -4,15 +4,21 @@ import com.example.informationsystemslab1.dto.request.create.CreateLocationDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateLocationDto;
 import com.example.informationsystemslab1.dto.response.LocationResponseDto;
 import com.example.informationsystemslab1.entity.Location;
+import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.mapper.LocationMapper;
 import com.example.informationsystemslab1.repository.LocationRepository;
 import com.example.informationsystemslab1.repository.PersonRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+
+import static com.example.informationsystemslab1.event.DataChanged.Resource.LOCATIONS;
+import static com.example.informationsystemslab1.event.DataChanged.Resource.PEOPLE;
 
 @Service
 public class LocationService {
@@ -20,13 +26,21 @@ public class LocationService {
     private final LocationRepository locationRepository;
     private final PersonRepository personRepository;
     private final LocationMapper locationMapper;
+    private final ApplicationEventPublisher events;
 
-    public LocationService(LocationRepository locationRepository, PersonRepository personRepository, LocationMapper locationMapper) {
+    public LocationService(
+            LocationRepository locationRepository,
+            PersonRepository personRepository,
+            LocationMapper locationMapper,
+            ApplicationEventPublisher events
+    ) {
         this.locationRepository = locationRepository;
         this.personRepository = personRepository;
         this.locationMapper = locationMapper;
+        this.events = events;
     }
 
+    @Transactional
     public LocationResponseDto create(CreateLocationDto dto) {
         Location location = new Location();
         location.setX(dto.x());
@@ -34,7 +48,9 @@ public class LocationService {
         location.setZ(dto.z());
         location.setName(dto.name());
 
-        return locationMapper.toDto(locationRepository.save(location));
+        Location saved = locationRepository.saveAndFlush(location);
+        events.publishEvent(new DataChanged(LOCATIONS));
+        return locationMapper.toDto(saved);
     }
 
     public List<LocationResponseDto> findAll() {
@@ -57,6 +73,7 @@ public class LocationService {
         return optionalLocation.get();
     }
 
+    @Transactional
     public LocationResponseDto update(Long id, UpdateLocationDto dto) {
         Location location = getEntityById(id);
 
@@ -65,9 +82,12 @@ public class LocationService {
         location.setZ(dto.z());
         location.setName(dto.name());
 
-        return locationMapper.toDto(locationRepository.save(location));
+        Location saved = locationRepository.save(location);
+        events.publishEvent(new DataChanged(LOCATIONS, PEOPLE));
+        return locationMapper.toDto(saved);
     }
 
+    @Transactional
     public void delete(Long id) {
         if (!locationRepository.existsById(id)) {
             throw new EntityNotFoundException(Location.class, id);
@@ -79,5 +99,6 @@ public class LocationService {
         }
 
         locationRepository.deleteById(id);
+        events.publishEvent(new DataChanged(LOCATIONS));
     }
 }

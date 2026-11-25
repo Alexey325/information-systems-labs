@@ -24,6 +24,7 @@ import type { Page } from '../../types/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
 import { useAuth } from '../../auth/AuthContext';
+import { useDataVersion } from '../../events/dataChanges';
 import LabWorkDialog from './LabWorkDialog';
 import styles from './LabWorksPage.module.css';
 
@@ -43,6 +44,7 @@ const EMPTY_PAGE: Page<LabWork> = {
 
 function LabWorksPage() {
     const { isAdmin } = useAuth();
+    const dataVersion = useDataVersion('LAB_WORKS');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [sortField, setSortField] = useState<SortField>(null);
@@ -60,6 +62,7 @@ function LabWorksPage() {
     const [deleteTarget, setDeleteTarget] = useState<LabWork | null>(null);
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         setError(null);
         fetchLabWorks({
@@ -70,9 +73,24 @@ function LabWorksPage() {
             name: nameFilter,
             description: descriptionFilter,
         })
-            .then(setData)
-            .catch((err: Error) => setError(err.message))
-            .finally(() => setLoading(false));
+            .then((result) => {
+                if (!current) return;
+                const lastPage = Math.max(0, result.totalPages - 1);
+                if (page > lastPage) {
+                    setPage(lastPage);
+                    return;
+                }
+                setData(result);
+            })
+            .catch((err: Error) => {
+                if (current) setError(err.message);
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => {
+            current = false;
+        };
     }, [
         page,
         rowsPerPage,
@@ -81,6 +99,7 @@ function LabWorksPage() {
         nameFilter,
         descriptionFilter,
         refreshKey,
+        dataVersion,
     ]);
 
     function handleAdd() {

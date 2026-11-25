@@ -20,11 +20,13 @@ import type { Discipline } from '../../types/discipline';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
 import { useAuth } from '../../auth/AuthContext';
+import { useDataVersion } from '../../events/dataChanges';
 import DisciplineDialog from './DisciplineDialog';
 import styles from './DisciplinesPage.module.css';
 
 function DisciplinesPage() {
     const { isAdmin } = useAuth();
+    const dataVersion = useDataVersion('DISCIPLINES');
     const [disciplines, setDisciplines] = useState<Discipline[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -36,13 +38,23 @@ function DisciplinesPage() {
     const [deleteTarget, setDeleteTarget] = useState<Discipline | null>(null);
 
     useEffect(() => {
+        let current = true;
         setLoading(true);
         setError(null);
         fetchDisciplines()
-            .then(setDisciplines)
-            .catch((err: Error) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [refreshKey]);
+            .then((items) => {
+                if (current) setDisciplines(items);
+            })
+            .catch((err: Error) => {
+                if (current) setError(err.message);
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => {
+            current = false;
+        };
+    }, [refreshKey, dataVersion]);
 
     function handleAdd() {
         setEditingDiscipline(null);

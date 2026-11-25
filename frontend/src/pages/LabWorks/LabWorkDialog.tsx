@@ -13,6 +13,7 @@ import {
 import { ApiError } from '../../api/client';
 import { createLabWork, updateLabWork } from '../../api/labworks';
 import { fetchDisciplines } from '../../api/disciplines';
+import { useDataVersion } from '../../events/dataChanges';
 import type { Difficulty, DisciplineRef, LabWork } from '../../types/labwork';
 import { DIFFICULTIES } from '../../types/labwork';
 import styles from './LabWorkDialog.module.css';
@@ -68,6 +69,7 @@ function LabWorkDialog({
     onClose,
     onSaved,
 }: LabWorkDialogProps) {
+    const disciplinesVersion = useDataVersion('DISCIPLINES');
     const [form, setForm] = useState<FormState>(EMPTY_FORM);
     const [disciplines, setDisciplines] = useState<DisciplineRef[]>([]);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -83,10 +85,18 @@ function LabWorkDialog({
 
     useEffect(() => {
         if (!open) return;
+        let current = true;
         fetchDisciplines()
-            .then(setDisciplines)
-            .catch(() => setDisciplines([]));
-    }, [open]);
+            .then((items) => {
+                if (current) setDisciplines(items);
+            })
+            .catch(() => {
+                if (current) setDisciplines([]);
+            });
+        return () => {
+            current = false;
+        };
+    }, [open, disciplinesVersion]);
 
     function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
         setForm((prev) => ({ ...prev, [key]: value }));
