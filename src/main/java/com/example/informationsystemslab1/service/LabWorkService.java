@@ -1,6 +1,7 @@
 package com.example.informationsystemslab1.service;
 
 import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
+import com.example.informationsystemslab1.dto.request.importing.LabWorkImportDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
 import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
 import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
@@ -76,6 +77,10 @@ public class LabWorkService {
         LabWork saved = labWorkRepository.saveAndFlush(labWork);
         events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE));
         return labWorkMapper.toDto(saved);
+    }
+
+    public void importLabWorks(List<LabWorkImportDto> records) {
+        // TODO: Проверить записи и сохранить объекты в одной транзакции.
     }
 
     public Page<LabWorkResponseDto> findAll(String name, String description, Pageable pageable) {

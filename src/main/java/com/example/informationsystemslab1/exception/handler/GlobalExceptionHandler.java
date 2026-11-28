@@ -5,15 +5,21 @@ import com.example.informationsystemslab1.exception.custom.EntityNotFoundExcepti
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.CsrfException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -43,6 +49,17 @@ public class GlobalExceptionHandler {
                 .toList();
 
         return buildValidationProblemDetail(violations);
+    }
+
+    //для ошибок с чтением и обработкой файла
+    @ExceptionHandler({
+            MissingServletRequestPartException.class,
+            MaxUploadSizeExceededException.class,
+            HttpMediaTypeNotSupportedException.class,
+            ResponseStatusException.class
+    })
+    public ResponseEntity<ProblemDetail> handleRequestError(ErrorResponse error) {
+        return new ResponseEntity<>(error.getBody(), error.getHeaders(), error.getStatusCode());
     }
 
     @ExceptionHandler(EntityInUseException.class)
