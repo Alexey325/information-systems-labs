@@ -8,6 +8,7 @@ import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
 import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.entity.LabWork;
 import com.example.informationsystemslab1.entity.Person;
+import com.example.informationsystemslab1.enums.ImportStatus;
 import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
@@ -42,6 +43,7 @@ public class LabWorkService {
     private final LabWorkMapper labWorkMapper;
     private final ApplicationEventPublisher events;
     private final Validator validator;
+    private final ImportHistoryService importHistoryService;
 
     public LabWorkService(
             LabWorkRepository labWorkRepository,
@@ -49,7 +51,8 @@ public class LabWorkService {
             PersonService personService,
             LabWorkMapper labWorkMapper,
             ApplicationEventPublisher events,
-            Validator validator
+            Validator validator,
+            ImportHistoryService importHistoryService
     ) {
         this.labWorkRepository = labWorkRepository;
         this.disciplineService = disciplineService;
@@ -57,6 +60,7 @@ public class LabWorkService {
         this.labWorkMapper = labWorkMapper;
         this.events = events;
         this.validator = validator;
+        this.importHistoryService = importHistoryService;
     }
 
     @Transactional
@@ -70,7 +74,7 @@ public class LabWorkService {
     }
 
     @Transactional
-    public void importLabWorks(List<LabWorkImportDto> records) {
+    public void importLabWorks(List<LabWorkImportDto> records, Long userId) {
         validateImportRecords(records);
 
         int recordNumber = 1;
@@ -81,6 +85,7 @@ public class LabWorkService {
             recordNumber++;
         }
 
+        importHistoryService.saveResult(userId, ImportStatus.SUCCESS, records.size());
         if (!records.isEmpty()) {
             events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE, LOCATIONS));
         }
