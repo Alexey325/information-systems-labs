@@ -18,14 +18,14 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { deletePerson, fetchPeople } from '../../api/people';
 import type { Person } from '../../types/person';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import EditAccessTooltip from '../../components/EditAccessTooltip';
 import { useAuth } from '../../auth/AuthContext';
 import { useDataVersion } from '../../events/dataChanges';
 import PersonDialog from './PersonDialog';
 import styles from './PeoplePage.module.css';
 
 function PeoplePage() {
-    const { isAdmin } = useAuth();
+    const { canEdit } = useAuth();
     const dataVersion = useDataVersion('PEOPLE');
     const [people, setPeople] = useState<Person[]>([]);
     const [loading, setLoading] = useState(true);
@@ -93,15 +93,15 @@ function PeoplePage() {
             </Paper>
 
             <Paper className={styles.actionsCard}>
-                <AdminOnlyTooltip>
+                <EditAccessTooltip>
                     <Button
                         variant="contained"
                         onClick={handleAdd}
-                        disabled={!isAdmin}
+                        disabled={!canEdit}
                     >
                         + Добавить Person
                     </Button>
-                </AdminOnlyTooltip>
+                </EditAccessTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -161,28 +161,28 @@ function PeoplePage() {
                                             .join(', ') || '—'}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <AdminOnlyTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() => handleEdit(p)}
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Редактировать ${p.name}`}
                                             >
                                                 <EditIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
-                                        <AdminOnlyTooltip>
+                                        </EditAccessTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() =>
                                                     handleDeleteClick(p)
                                                 }
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Удалить ${p.name}`}
                                             >
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
+                                        </EditAccessTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

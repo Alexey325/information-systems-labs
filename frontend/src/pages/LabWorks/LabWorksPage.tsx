@@ -22,7 +22,7 @@ import { deleteLabWork, fetchLabWorks } from '../../api/labworks';
 import type { LabWork } from '../../types/labwork';
 import type { Page } from '../../types/api';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import EditAccessTooltip from '../../components/EditAccessTooltip';
 import { useAuth } from '../../auth/AuthContext';
 import { useDataVersion } from '../../events/dataChanges';
 import LabWorkDialog from './LabWorkDialog';
@@ -43,7 +43,7 @@ const EMPTY_PAGE: Page<LabWork> = {
 };
 
 function LabWorksPage() {
-    const { isAdmin } = useAuth();
+    const { canEdit } = useAuth();
     const dataVersion = useDataVersion('LAB_WORKS');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -172,15 +172,15 @@ function LabWorksPage() {
                         }}
                     />
                 </div>
-                <AdminOnlyTooltip>
+                <EditAccessTooltip>
                     <Button
                         variant="contained"
                         onClick={handleAdd}
-                        disabled={!isAdmin}
+                        disabled={!canEdit}
                     >
                         + Добавить LabWork
                     </Button>
-                </AdminOnlyTooltip>
+                </EditAccessTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -283,28 +283,28 @@ function LabWorksPage() {
                                         {lw.tunedInWork}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <AdminOnlyTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() => handleEdit(lw)}
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Редактировать ${lw.name}`}
                                             >
                                                 <EditIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
-                                        <AdminOnlyTooltip>
+                                        </EditAccessTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() =>
                                                     handleDeleteClick(lw)
                                                 }
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Удалить ${lw.name}`}
                                             >
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
+                                        </EditAccessTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

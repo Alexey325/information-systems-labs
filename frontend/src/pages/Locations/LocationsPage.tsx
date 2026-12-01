@@ -18,14 +18,14 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { deleteLocation, fetchLocations } from '../../api/locations';
 import type { Location } from '../../types/location';
 import ConfirmDialog from '../../components/ConfirmDialog';
-import AdminOnlyTooltip from '../../components/AdminOnlyTooltip';
+import EditAccessTooltip from '../../components/EditAccessTooltip';
 import { useAuth } from '../../auth/AuthContext';
 import { useDataVersion } from '../../events/dataChanges';
 import LocationDialog from './LocationDialog';
 import styles from './LocationsPage.module.css';
 
 function LocationsPage() {
-    const { isAdmin } = useAuth();
+    const { canEdit } = useAuth();
     const dataVersion = useDataVersion('LOCATIONS');
     const [locations, setLocations] = useState<Location[]>([]);
     const [loading, setLoading] = useState(true);
@@ -95,15 +95,15 @@ function LocationsPage() {
             </Paper>
 
             <Paper className={styles.actionsCard}>
-                <AdminOnlyTooltip>
+                <EditAccessTooltip>
                     <Button
                         variant="contained"
                         onClick={handleAdd}
-                        disabled={!isAdmin}
+                        disabled={!canEdit}
                     >
                         + Добавить Location
                     </Button>
-                </AdminOnlyTooltip>
+                </EditAccessTooltip>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
@@ -162,28 +162,28 @@ function LocationsPage() {
                                             .join(', ') || '—'}
                                     </TableCell>
                                     <TableCell align="right">
-                                        <AdminOnlyTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() => handleEdit(l)}
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Редактировать Location #${l.id}`}
                                             >
                                                 <EditIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
-                                        <AdminOnlyTooltip>
+                                        </EditAccessTooltip>
+                                        <EditAccessTooltip>
                                             <IconButton
                                                 size="small"
                                                 onClick={() =>
                                                     handleDeleteClick(l)
                                                 }
-                                                disabled={!isAdmin}
+                                                disabled={!canEdit}
                                                 aria-label={`Удалить Location #${l.id}`}
                                             >
                                                 <DeleteIcon fontSize="small" />
                                             </IconButton>
-                                        </AdminOnlyTooltip>
+                                        </EditAccessTooltip>
                                     </TableCell>
                                 </TableRow>
                             ))}

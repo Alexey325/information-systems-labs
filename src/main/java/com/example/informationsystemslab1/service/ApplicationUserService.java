@@ -5,6 +5,7 @@ import com.example.informationsystemslab1.dto.response.UserResponseDto;
 import com.example.informationsystemslab1.entity.ApplicationUser;
 import com.example.informationsystemslab1.enums.Role;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.InvalidRolePromotionException;
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import com.example.informationsystemslab1.mapper.ApplicationUserMapper;
 import com.example.informationsystemslab1.repository.ApplicationUserRepository;
@@ -14,6 +15,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -52,7 +54,7 @@ public class ApplicationUserService implements UserDetailsService {
         ApplicationUser user = new ApplicationUser();
         user.setUsername(dto.username());
         user.setHashPassword(passwordEncoder.encode(dto.password()));
-        user.setRole(Role.USER);
+        user.setRole(Role.STUDENT);
 
         return userMapper.toDto(userRepository.save(user));
     }
@@ -69,12 +71,16 @@ public class ApplicationUserService implements UserDetailsService {
         return userMapper.toDto(user);
     }
 
-    public UserResponseDto promote(Long id) {
-        ApplicationUser user = userRepository.findById(id)
+    @Transactional
+    public UserResponseDto promote(Long id, Role role) {
+        ApplicationUser user = userRepository.findByIdForPromotion(id)
                 .orElseThrow(() -> new EntityNotFoundException(ApplicationUser.class, id));
 
-        user.setRole(Role.ADMIN);
+        if (role == Role.STUDENT || (role == Role.TEACHER && user.getRole() == Role.ADMIN)) {
+            throw new InvalidRolePromotionException();
+        }
 
-        return userMapper.toDto(userRepository.save(user));
+        user.setRole(role);
+        return userMapper.toDto(user);
     }
 }

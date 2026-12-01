@@ -1,5 +1,6 @@
 package com.example.informationsystemslab1.config;
 
+import com.example.informationsystemslab1.enums.Role;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,8 @@ public class SecurityConfig {
     private static final String[] GET_BY_ID_PATHS = Arrays.stream(RESOURCES)
             .map(resource -> "/api/" + resource + "/" + ID_PATTERN)
             .toArray(String[]::new);
+    private static final String[] READ_ROLES = {Role.STUDENT.name(), Role.TEACHER.name(), Role.ADMIN.name()};
+    private static final String[] EDIT_ROLES = {Role.TEACHER.name(), Role.ADMIN.name()};
 
     @Value("${cors.allowed-origin:http://localhost:5173}")
     private String allowedOrigin;
@@ -51,11 +54,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, GET_BY_ID_PATHS).denyAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(READ_ROLES)
+                        .requestMatchers(HttpMethod.POST, "/api/**").hasAnyRole(EDIT_ROLES)
+                        .requestMatchers(HttpMethod.PUT, "/api/**").hasAnyRole(EDIT_ROLES)
+                        .requestMatchers(HttpMethod.DELETE, "/api/**").hasAnyRole(EDIT_ROLES)
                         .anyRequest().denyAll()
                 )
 

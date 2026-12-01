@@ -1,4 +1,6 @@
-export type Role = 'USER' | 'ADMIN';
+export type Role = 'STUDENT' | 'TEACHER' | 'ADMIN';
+
+export type PromotionRole = Exclude<Role, 'STUDENT'>;
 
 export interface User {
     id: number;

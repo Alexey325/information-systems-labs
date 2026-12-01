@@ -4,6 +4,7 @@ import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
+import com.example.informationsystemslab1.exception.custom.InvalidRolePromotionException;
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
@@ -98,6 +99,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleUsernameAlreadyExists(UsernameAlreadyExistsException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problemDetail.setTitle("Username already exists");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(InvalidRolePromotionException.class)
+    public ProblemDetail handleInvalidRolePromotion(InvalidRolePromotionException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Invalid role promotion");
         return problemDetail;
     }
 

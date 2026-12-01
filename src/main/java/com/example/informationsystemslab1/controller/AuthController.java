@@ -66,7 +66,7 @@ public class AuthController {
     public ResponseEntity<UserResponseDto> me(@AuthenticationPrincipal UserDetails principal) {
         UserResponseDto userFromDatabase = userService.getByUsername(principal.getUsername());
 
-        String authority = principal.getAuthorities().iterator().next().getAuthority(); //формат "ROLE_USER"
+        String authority = principal.getAuthorities().iterator().next().getAuthority(); //формат "ROLE_STUDENT"
         Role roleFromSession = Role.valueOf(authority.substring("ROLE_".length()));
 
         return ResponseEntity.ok(

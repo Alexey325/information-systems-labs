@@ -9,6 +9,7 @@ import styles from './AuthContext.module.css';
 interface AuthContextValue {
     user: User | null;
     isAdmin: boolean;
+    canEdit: boolean;
     login: (dto: CredentialsDto) => Promise<User>;
     logout: () => Promise<void>;
 }
@@ -55,7 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return (
         <AuthContext.Provider
-            value={{ user, isAdmin: user?.role === 'ADMIN', login, logout }}
+            value={{
+                user,
+                isAdmin: user?.role === 'ADMIN',
+                canEdit: user?.role === 'TEACHER' || user?.role === 'ADMIN',
+                login,
+                logout,
+            }}
         >
             {children}
         </AuthContext.Provider>

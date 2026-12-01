@@ -1,6 +1,7 @@
 package com.example.informationsystemslab1.controller;
 
 import com.example.informationsystemslab1.dto.response.UserResponseDto;
+import com.example.informationsystemslab1.enums.Role;
 import com.example.informationsystemslab1.service.ApplicationUserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +24,11 @@ public class UserController {
     }
 
     @PostMapping("/{id}/promote")
-    public ResponseEntity<UserResponseDto> promote(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.promote(id));
+    public ResponseEntity<UserResponseDto> promote(
+            @PathVariable Long id,
+            @RequestParam(name = "role", defaultValue = "ADMIN") Role role
+    ) {
+        return ResponseEntity.ok(userService.promote(id, role));
     }
 
 }
