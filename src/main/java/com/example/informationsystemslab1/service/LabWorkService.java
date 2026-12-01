@@ -5,9 +5,9 @@ import com.example.informationsystemslab1.dto.request.importing.LabWorkImportDto
 import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
 import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
 import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
-import com.example.informationsystemslab1.entity.Coordinates;
 import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.entity.LabWork;
+import com.example.informationsystemslab1.entity.Person;
 import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
@@ -24,9 +24,11 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.example.informationsystemslab1.event.DataChanged.Resource.DISCIPLINES;
 import static com.example.informationsystemslab1.event.DataChanged.Resource.LAB_WORKS;
+import static com.example.informationsystemslab1.event.DataChanged.Resource.LOCATIONS;
 import static com.example.informationsystemslab1.event.DataChanged.Resource.PEOPLE;
 
 @Service
@@ -59,32 +61,32 @@ public class LabWorkService {
 
     @Transactional
     public LabWorkResponseDto create(CreateLabWorkDto dto) {
-        Coordinates coordinates = new Coordinates();
-        coordinates.setX(dto.coordinates().x());
-        coordinates.setY(dto.coordinates().y());
-
-        LabWork labWork = new LabWork();
-        labWork.setName(dto.name());
-        labWork.setCoordinates(coordinates);
-        labWork.setDescription(dto.description());
-        labWork.setDifficulty(dto.difficulty());
-        labWork.setMinimalPoint(dto.minimalPoint());
-        labWork.setPersonalQualitiesMaximum(dto.personalQualitiesMaximum());
-        labWork.setTunedInWork(dto.tunedInWork());
-
         Discipline discipline = disciplineService.getEntityById(dto.disciplineId());
-        discipline.setLabsCount(discipline.getLabsCount() + 1);
-
-        labWork.setDiscipline(discipline);
-        labWork.setAuthors(personService.findAllByIds(dto.authorsIds()));
-        labWork.setCreationDate(LocalDate.now());
-
-        LabWork saved = labWorkRepository.saveAndFlush(labWork);
+        Set<Person> authors = personService.findAllByIds(dto.authorsIds());
+        LabWork saved = saveNewLabWork(labWorkMapper.toEntity(dto), discipline, authors);
+        labWorkRepository.flush();
         events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE));
         return labWorkMapper.toDto(saved);
     }
 
+    @Transactional
     public void importLabWorks(List<LabWorkImportDto> records) {
+        validateImportRecords(records);
+
+        int recordNumber = 1;
+        for (LabWorkImportDto record : records) {
+            Discipline discipline = disciplineService.findOrCreateForImport(record.discipline().name(), recordNumber);
+            Set<Person> authors = personService.resolveImportAuthors(record.authors(), recordNumber);
+            saveNewLabWork(labWorkMapper.toEntity(record), discipline, authors);
+            recordNumber++;
+        }
+
+        if (!records.isEmpty()) {
+            events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE, LOCATIONS));
+        }
+    }
+
+    private void validateImportRecords(List<LabWorkImportDto> records) {
         int recordNumber = 1;
         for (LabWorkImportDto record : records) {
             var violations = validator.validate(record);
@@ -93,8 +95,14 @@ public class LabWorkService {
             }
             recordNumber++;
         }
+    }
 
-        // TODO: Сохранить проверенные записи в одной транзакции.
+    private LabWork saveNewLabWork(LabWork labWork, Discipline discipline, Set<Person> authors) {
+        labWork.setDiscipline(discipline);
+        labWork.setAuthors(authors);
+        labWork.setCreationDate(LocalDate.now());
+        discipline.setLabsCount(discipline.getLabsCount() + 1);
+        return labWorkRepository.save(labWork);
     }
 
     public Page<LabWorkResponseDto> findAll(String name, String description, Pageable pageable) {

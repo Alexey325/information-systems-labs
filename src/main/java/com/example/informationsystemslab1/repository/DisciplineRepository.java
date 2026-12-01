@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DisciplineRepository extends JpaRepository<Discipline, Long> {
@@ -13,4 +14,6 @@ public interface DisciplineRepository extends JpaRepository<Discipline, Long> {
     @Override
     @Query("SELECT DISTINCT d FROM Discipline d LEFT JOIN FETCH d.labWorks")
     List<Discipline> findAll();
+
+    Optional<Discipline> findByName(String name);
 }

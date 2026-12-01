@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
@@ -13,6 +14,8 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     @Override
     @Query("SELECT DISTINCT p FROM Person p LEFT JOIN FETCH p.labWorks LEFT JOIN FETCH p.location")
     List<Person> findAll();
+
+    Optional<Person> findByPassportID(String passportID);
 
     // метод нужен для решения проблемы с удалением сущности, когда на нее присутствует внешняя ссылка not null,
     // вызывается LocationService, что не хорошо, но решает проблему циклического DI между LocationService и LocationService

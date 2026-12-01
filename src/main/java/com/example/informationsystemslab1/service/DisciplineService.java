@@ -7,10 +7,12 @@ import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.mapper.DisciplineMapper;
 import com.example.informationsystemslab1.repository.DisciplineRepository;
 import com.example.informationsystemslab1.repository.LabWorkRepository;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +44,28 @@ public class DisciplineService {
 
     @Transactional
     public DisciplineResponseDto create(CreateDisciplineDto dto) {
-        Discipline discipline = new Discipline();
-        discipline.setName(dto.name());
-        discipline.setLabsCount(0);
-
-        Discipline saved = disciplineRepository.saveAndFlush(discipline);
+        Discipline saved = saveNewDiscipline(dto.name());
+        disciplineRepository.flush();
         events.publishEvent(new DataChanged(DISCIPLINES));
         return disciplineMapper.toDto(saved);
+    }
+
+    Discipline findOrCreateForImport(String name, int recordNumber) {
+        Optional<Discipline> match;
+        try {
+            match = disciplineRepository.findByName(name);
+        } catch (IncorrectResultSizeDataAccessException ex) {
+            throw new ImportRelationConflictException(recordNumber, "discipline.name",
+                    "Several disciplines have this name");
+        }
+        return match.orElseGet(() -> saveNewDiscipline(name));
+    }
+
+    private Discipline saveNewDiscipline(String name) {
+        Discipline discipline = new Discipline();
+        discipline.setName(name);
+        discipline.setLabsCount(0);
+        return disciplineRepository.save(discipline);
     }
 
     public List<DisciplineResponseDto> findAll() {

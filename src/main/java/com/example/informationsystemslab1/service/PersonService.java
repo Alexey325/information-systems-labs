@@ -1,20 +1,26 @@
 package com.example.informationsystemslab1.service;
 
 import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
+import com.example.informationsystemslab1.dto.request.importing.PersonImportDto;
 import com.example.informationsystemslab1.dto.request.update.UpdatePersonDto;
 import com.example.informationsystemslab1.dto.response.PersonResponseDto;
 import com.example.informationsystemslab1.entity.Location;
 import com.example.informationsystemslab1.entity.Person;
+import com.example.informationsystemslab1.enums.Color;
+import com.example.informationsystemslab1.enums.Country;
 import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.mapper.PersonMapper;
 import com.example.informationsystemslab1.repository.PersonRepository;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -46,18 +52,67 @@ public class PersonService {
     @Transactional
     public PersonResponseDto create(CreatePersonDto dto) {
         Location location = locationService.getEntityById(dto.locationId());
-
-        Person person = new Person();
-        person.setName(dto.name());
-        person.setEyeColor(dto.eyeColor());
-        person.setHairColor(dto.hairColor());
-        person.setLocation(location);
-        person.setPassportID(dto.passportID());
-        person.setNationality(dto.nationality());
-
-        Person saved = personRepository.saveAndFlush(person);
+        Person saved = saveNewPerson(dto.name(), dto.eyeColor(), dto.hairColor(), location,
+                dto.passportID(), dto.nationality());
+        personRepository.flush();
         events.publishEvent(new DataChanged(PEOPLE, LOCATIONS));
         return personMapper.toDto(saved);
+    }
+
+    Set<Person> resolveImportAuthors(List<PersonImportDto> records, int recordNumber) {
+        Set<Person> authors = new HashSet<>();
+        if (records == null) {
+            return authors;
+        }
+
+        int authorIndex = 0;
+        for (PersonImportDto dto : records) {
+            authors.add(resolveImportAuthor(dto, recordNumber, "authors[" + authorIndex + "]"));
+            authorIndex++;
+        }
+        return authors;
+    }
+
+    private Person resolveImportAuthor(PersonImportDto dto, int recordNumber, String field) {
+        Optional<Person> match;
+        try {
+            match = personRepository.findByPassportID(dto.passportID());
+        } catch (IncorrectResultSizeDataAccessException ex) {
+            throw new ImportRelationConflictException(recordNumber, field + ".passportID",
+                    "Several authors have this passport ID");
+        }
+        if (match.isEmpty()) {
+            Location location = locationService.findOrCreateForImport(dto.location(), recordNumber, field + ".location");
+            return saveNewPerson(dto.name(), dto.eyeColor(), dto.hairColor(), location,
+                    dto.passportID(), dto.nationality());
+        }
+
+        Person person = match.get();
+        if (!matchesAuthorData(person, dto)) {
+            throw new ImportRelationConflictException(recordNumber, field,
+                    "Author details differ from the existing author with this passport ID");
+        }
+        return person;
+    }
+
+    private boolean matchesAuthorData(Person person, PersonImportDto dto) {
+        return Objects.equals(person.getName(), dto.name())
+                && person.getEyeColor() == dto.eyeColor()
+                && person.getHairColor() == dto.hairColor()
+                && person.getNationality() == dto.nationality()
+                && locationService.matchesImportLocation(person.getLocation(), dto.location());
+    }
+
+    private Person saveNewPerson(String name, Color eyeColor, Color hairColor, Location location,
+                                 String passportID, Country nationality) {
+        Person person = new Person();
+        person.setName(name);
+        person.setEyeColor(eyeColor);
+        person.setHairColor(hairColor);
+        person.setLocation(location);
+        person.setPassportID(passportID);
+        person.setNationality(nationality);
+        return personRepository.save(person);
     }
 
     public List<PersonResponseDto> findAll() {

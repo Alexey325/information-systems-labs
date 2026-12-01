@@ -2,6 +2,7 @@ package com.example.informationsystemslab1.exception.handler;
 
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
@@ -63,6 +64,16 @@ public class GlobalExceptionHandler {
                 .toList();
 
         return buildValidationProblemDetail(ex.getMessage(), errors);
+    }
+
+    @ExceptionHandler(ImportRelationConflictException.class)
+    public ProblemDetail handleImportRelationConflict(ImportRelationConflictException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Import conflict");
+        problemDetail.setProperty("errors", List.of(
+                new ImportFieldErrorDto(ex.getRecordNumber(), ex.getField(), ex.getMessage())
+        ));
+        return problemDetail;
     }
 
     //для ошибок с чтением и обработкой файла
