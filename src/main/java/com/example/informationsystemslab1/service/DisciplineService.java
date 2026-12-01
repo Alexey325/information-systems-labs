@@ -5,6 +5,7 @@ import com.example.informationsystemslab1.dto.request.update.UpdateDisciplineDto
 import com.example.informationsystemslab1.dto.response.DisciplineResponseDto;
 import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.event.DataChanged;
+import com.example.informationsystemslab1.exception.custom.DuplicateValueException;
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
@@ -44,6 +45,7 @@ public class DisciplineService {
 
     @Transactional
     public DisciplineResponseDto create(CreateDisciplineDto dto) {
+        requireAvailableName(dto.name(), null);
         Discipline saved = saveNewDiscipline(dto.name());
         disciplineRepository.flush();
         events.publishEvent(new DataChanged(DISCIPLINES));
@@ -53,12 +55,26 @@ public class DisciplineService {
     Discipline findOrCreateForImport(String name, int recordNumber) {
         Optional<Discipline> match;
         try {
-            match = disciplineRepository.findByName(name);
+            match = disciplineRepository.findByNormalizedName(name);
         } catch (IncorrectResultSizeDataAccessException ex) {
             throw new ImportRelationConflictException(recordNumber, "discipline.name",
                     "Several disciplines have this name");
         }
         return match.orElseGet(() -> saveNewDiscipline(name));
+    }
+
+    private void requireAvailableName(String name, Long excludedId) {
+        boolean taken;
+        try {
+            taken = disciplineRepository.findByNormalizedName(name)
+                    .filter(discipline -> !discipline.getId().equals(excludedId))
+                    .isPresent();
+        } catch (IncorrectResultSizeDataAccessException ex) {
+            taken = true;
+        }
+        if (taken) {
+            throw new DuplicateValueException("name", "A discipline with this name already exists");
+        }
     }
 
     private Discipline saveNewDiscipline(String name) {
@@ -91,7 +107,7 @@ public class DisciplineService {
     @Transactional
     public DisciplineResponseDto update(Long id, UpdateDisciplineDto dto) {
         Discipline discipline = getEntityById(id);
-
+        requireAvailableName(dto.name(), id);
         discipline.setName(dto.name());
 
         Discipline saved = disciplineRepository.save(discipline);

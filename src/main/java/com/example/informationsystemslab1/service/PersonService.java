@@ -9,6 +9,7 @@ import com.example.informationsystemslab1.entity.Person;
 import com.example.informationsystemslab1.enums.Color;
 import com.example.informationsystemslab1.enums.Country;
 import com.example.informationsystemslab1.event.DataChanged;
+import com.example.informationsystemslab1.exception.custom.DuplicateValueException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.mapper.PersonMapper;
@@ -51,12 +52,22 @@ public class PersonService {
 
     @Transactional
     public PersonResponseDto create(CreatePersonDto dto) {
+        requireAvailablePassportId(dto.passportID(), null);
         Location location = locationService.getEntityById(dto.locationId());
         Person saved = saveNewPerson(dto.name(), dto.eyeColor(), dto.hairColor(), location,
                 dto.passportID(), dto.nationality());
         personRepository.flush();
         events.publishEvent(new DataChanged(PEOPLE, LOCATIONS));
         return personMapper.toDto(saved);
+    }
+
+    private void requireAvailablePassportId(String passportID, Long excludedId) {
+        boolean taken = excludedId == null
+                ? personRepository.existsByPassportID(passportID)
+                : personRepository.existsByPassportIDAndIdNot(passportID, excludedId);
+        if (taken) {
+            throw new DuplicateValueException("passportID", "A person with this passport ID already exists");
+        }
     }
 
     Set<Person> resolveImportAuthors(List<PersonImportDto> records, int recordNumber) {
@@ -138,6 +149,7 @@ public class PersonService {
     @Transactional
     public PersonResponseDto update(Long id, UpdatePersonDto dto) {
         Person person = getEntityById(id);
+        requireAvailablePassportId(dto.passportID(), id);
         Location location = locationService.getEntityById(dto.locationId());
 
         person.setName(dto.name());

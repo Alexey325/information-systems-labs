@@ -26,6 +26,15 @@ public interface LabWorkRepository extends JpaRepository<LabWork, Long> {
     )
     Page<LabWork> findAllFiltered(@Param("name") String name, @Param("description") String description, Pageable pageable);
 
+    @Query("""
+            SELECT l.id FROM LabWork l
+            WHERE l.discipline.id = :disciplineId
+              AND LOWER(TRIM(l.name)) = LOWER(TRIM(:name))
+              AND l.id <> :excludedId
+            """)
+    List<Long> findConflictingNameIds(@Param("disciplineId") Long disciplineId, @Param("name") String name,
+                                      @Param("excludedId") long excludedId, Pageable pageable);
+
 
     //специальные операции
 

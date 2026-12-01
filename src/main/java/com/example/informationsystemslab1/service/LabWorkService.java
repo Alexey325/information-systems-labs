@@ -10,13 +10,16 @@ import com.example.informationsystemslab1.entity.LabWork;
 import com.example.informationsystemslab1.entity.Person;
 import com.example.informationsystemslab1.enums.ImportStatus;
 import com.example.informationsystemslab1.event.DataChanged;
+import com.example.informationsystemslab1.exception.custom.DuplicateValueException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
 import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
 import com.example.informationsystemslab1.mapper.LabWorkMapper;
 import com.example.informationsystemslab1.repository.LabWorkRepository;
 import jakarta.validation.Validator;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +39,8 @@ import static com.example.informationsystemslab1.event.DataChanged.Resource.PEOP
 public class LabWorkService {
 
     private static final int HARDEST_COUNT = 3;
+    private static final long NO_EXCLUDED_WORK_ID = 0L;
+    private static final String DUPLICATE_NAME = "A lab work with this name already exists in the discipline";
 
     private final LabWorkRepository labWorkRepository;
     private final DisciplineService disciplineService;
@@ -66,6 +71,7 @@ public class LabWorkService {
     @Transactional
     public LabWorkResponseDto create(CreateLabWorkDto dto) {
         Discipline discipline = disciplineService.getEntityById(dto.disciplineId());
+        requireAvailableName(discipline.getId(), dto.name(), NO_EXCLUDED_WORK_ID);
         Set<Person> authors = personService.findAllByIds(dto.authorsIds());
         LabWork saved = saveNewLabWork(labWorkMapper.toEntity(dto), discipline, authors);
         labWorkRepository.flush();
@@ -80,6 +86,9 @@ public class LabWorkService {
         int recordNumber = 1;
         for (LabWorkImportDto record : records) {
             Discipline discipline = disciplineService.findOrCreateForImport(record.discipline().name(), recordNumber);
+            if (isNameTaken(discipline.getId(), record.name(), NO_EXCLUDED_WORK_ID)) {
+                throw new ImportRelationConflictException(recordNumber, "name", DUPLICATE_NAME);
+            }
             Set<Person> authors = personService.resolveImportAuthors(record.authors(), recordNumber);
             saveNewLabWork(labWorkMapper.toEntity(record), discipline, authors);
             recordNumber++;
@@ -88,6 +97,18 @@ public class LabWorkService {
         importHistoryService.saveResult(userId, ImportStatus.SUCCESS, records.size());
         if (!records.isEmpty()) {
             events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE, LOCATIONS));
+        }
+    }
+
+    private boolean isNameTaken(Long disciplineId, String name, long excludedId) {
+        return disciplineId != null
+                && !labWorkRepository.findConflictingNameIds(disciplineId, name, excludedId, PageRequest.of(0, 1))
+                        .isEmpty();
+    }
+
+    private void requireAvailableName(Long disciplineId, String name, long excludedId) {
+        if (isNameTaken(disciplineId, name, excludedId)) {
+            throw new DuplicateValueException("name", DUPLICATE_NAME);
         }
     }
 
@@ -132,6 +153,9 @@ public class LabWorkService {
     @Transactional
     public LabWorkResponseDto update(Long labWorkId, UpdateLabWorkDto dto) {
         LabWork labWork = getEntityById(labWorkId);
+        Discipline oldDiscipline = labWork.getDiscipline();
+        Discipline newDiscipline = disciplineService.getEntityById(dto.disciplineId());
+        requireAvailableName(newDiscipline.getId(), dto.name(), labWorkId);
 
         labWork.getCoordinates().setX(dto.coordinates().x());
         labWork.getCoordinates().setY(dto.coordinates().y());
@@ -142,9 +166,6 @@ public class LabWorkService {
         labWork.setMinimalPoint(dto.minimalPoint());
         labWork.setPersonalQualitiesMaximum(dto.personalQualitiesMaximum());
         labWork.setTunedInWork(dto.tunedInWork());
-
-        Discipline oldDiscipline = labWork.getDiscipline();
-        Discipline newDiscipline = disciplineService.getEntityById(dto.disciplineId());
 
         if (!oldDiscipline.getId().equals(newDiscipline.getId())) {
             oldDiscipline.setLabsCount(oldDiscipline.getLabsCount() - 1);
@@ -206,6 +227,7 @@ public class LabWorkService {
                 .toList();
 
         for (LabWork labWork : hardest) {
+            requireAvailableName(disciplineId, labWork.getName(), NO_EXCLUDED_WORK_ID);
             Discipline oldDiscipline = labWork.getDiscipline();
             oldDiscipline.setLabsCount(oldDiscipline.getLabsCount() - 1);
             targetDiscipline.setLabsCount(targetDiscipline.getLabsCount() + 1);

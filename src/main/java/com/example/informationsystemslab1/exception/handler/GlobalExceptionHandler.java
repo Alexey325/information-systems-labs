@@ -1,5 +1,6 @@
 package com.example.informationsystemslab1.exception.handler;
 
+import com.example.informationsystemslab1.exception.custom.DuplicateValueException;
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
 import com.example.informationsystemslab1.exception.custom.ImportRelationConflictException;
@@ -74,6 +75,14 @@ public class GlobalExceptionHandler {
         problemDetail.setProperty("errors", List.of(
                 new ImportFieldErrorDto(ex.getRecordNumber(), ex.getField(), ex.getMessage())
         ));
+        return problemDetail;
+    }
+
+    @ExceptionHandler(DuplicateValueException.class)
+    public ProblemDetail handleDuplicateValue(DuplicateValueException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problemDetail.setTitle("Duplicate value");
+        problemDetail.setProperty("errors", List.of(new FieldErrorDto(ex.getField(), ex.getMessage())));
         return problemDetail;
     }
 
