@@ -1,0 +1,33 @@
+package com.example.informationsystemslab1.repository;
+
+import com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto;
+import com.example.informationsystemslab1.entity.ImportHistory;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface ImportHistoryRepository extends JpaRepository<ImportHistory, Long> {
+
+    @Query("""
+            SELECT new com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto(
+                h.id, h.status, h.initiator.username, h.importedCount
+            )
+            FROM ImportHistory h
+            ORDER BY h.id DESC
+            """)
+    List<ImportHistoryResponseDto> findHistory();
+
+    @Query("""
+            SELECT new com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto(
+                h.id, h.status, h.initiator.username, h.importedCount
+            )
+            FROM ImportHistory h
+            WHERE h.initiator.id = :initiatorId
+            ORDER BY h.id DESC
+            """)
+    List<ImportHistoryResponseDto> findHistoryByInitiatorId(@Param("initiatorId") Long initiatorId);
+}

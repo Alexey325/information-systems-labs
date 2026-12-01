@@ -55,6 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/users/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, "/api/import-history").hasAnyRole(EDIT_ROLES)
                         .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole(READ_ROLES)
                         .requestMatchers(HttpMethod.POST, "/api/**").hasAnyRole(EDIT_ROLES)
                         .requestMatchers(HttpMethod.PUT, "/api/**").hasAnyRole(EDIT_ROLES)
