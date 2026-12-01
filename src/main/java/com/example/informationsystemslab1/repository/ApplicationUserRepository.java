@@ -15,7 +15,6 @@ public interface ApplicationUserRepository extends JpaRepository<ApplicationUser
 
     Optional<ApplicationUser> findByUsername(String username);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM ApplicationUser u WHERE u.id = :id")
     Optional<ApplicationUser> findByIdForPromotion(@Param("id") Long id);
 
