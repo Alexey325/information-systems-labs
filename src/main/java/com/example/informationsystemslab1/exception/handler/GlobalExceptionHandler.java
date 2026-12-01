@@ -2,6 +2,7 @@ package com.example.informationsystemslab1.exception.handler;
 
 import com.example.informationsystemslab1.exception.custom.EntityInUseException;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
 import com.example.informationsystemslab1.exception.custom.UsernameAlreadyExistsException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
@@ -39,7 +40,7 @@ public class GlobalExceptionHandler {
                 .map(error -> new FieldErrorDto(error.getField(), error.getDefaultMessage()))
                 .toList();
 
-        return buildValidationProblemDetail(errors);
+        return buildValidationProblemDetail("Request validation failed", errors);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -48,7 +49,20 @@ public class GlobalExceptionHandler {
                 .map(violation -> new FieldErrorDto(violation.getPropertyPath().toString(), violation.getMessage()))
                 .toList();
 
-        return buildValidationProblemDetail(violations);
+        return buildValidationProblemDetail("Request validation failed", violations);
+    }
+
+    @ExceptionHandler(InvalidImportDataException.class)
+    public ProblemDetail handleInvalidImportData(InvalidImportDataException ex) {
+        List<ImportFieldErrorDto> errors = ex.getConstraintViolations().stream()
+                .map(violation -> new ImportFieldErrorDto(
+                        ex.getRecordNumber(),
+                        violation.getPropertyPath().toString(),
+                        violation.getMessage()
+                ))
+                .toList();
+
+        return buildValidationProblemDetail(ex.getMessage(), errors);
     }
 
     //для ошибок с чтением и обработкой файла
@@ -114,12 +128,14 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    private ProblemDetail buildValidationProblemDetail(List<FieldErrorDto> errors) {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
+    private ProblemDetail buildValidationProblemDetail(String detail, List<?> errors) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
         problemDetail.setTitle("Validation failed");
         problemDetail.setProperty("errors", errors);
         return problemDetail;
     }
 
     private record FieldErrorDto(String field, String message) {}
+
+    private record ImportFieldErrorDto(int record, String field, String message) {}
 }

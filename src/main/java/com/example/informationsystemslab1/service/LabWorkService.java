@@ -10,8 +10,10 @@ import com.example.informationsystemslab1.entity.Discipline;
 import com.example.informationsystemslab1.entity.LabWork;
 import com.example.informationsystemslab1.event.DataChanged;
 import com.example.informationsystemslab1.exception.custom.EntityNotFoundException;
+import com.example.informationsystemslab1.exception.custom.InvalidImportDataException;
 import com.example.informationsystemslab1.mapper.LabWorkMapper;
 import com.example.informationsystemslab1.repository.LabWorkRepository;
+import jakarta.validation.Validator;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,19 +39,22 @@ public class LabWorkService {
     private final PersonService personService;
     private final LabWorkMapper labWorkMapper;
     private final ApplicationEventPublisher events;
+    private final Validator validator;
 
     public LabWorkService(
             LabWorkRepository labWorkRepository,
             DisciplineService disciplineService,
             PersonService personService,
             LabWorkMapper labWorkMapper,
-            ApplicationEventPublisher events
+            ApplicationEventPublisher events,
+            Validator validator
     ) {
         this.labWorkRepository = labWorkRepository;
         this.disciplineService = disciplineService;
         this.personService = personService;
         this.labWorkMapper = labWorkMapper;
         this.events = events;
+        this.validator = validator;
     }
 
     @Transactional
@@ -80,7 +85,16 @@ public class LabWorkService {
     }
 
     public void importLabWorks(List<LabWorkImportDto> records) {
-        // TODO: Проверить записи и сохранить объекты в одной транзакции.
+        int recordNumber = 1;
+        for (LabWorkImportDto record : records) {
+            var violations = validator.validate(record);
+            if (!violations.isEmpty()) {
+                throw new InvalidImportDataException(recordNumber, violations);
+            }
+            recordNumber++;
+        }
+
+        // TODO: Сохранить проверенные записи в одной транзакции.
     }
 
     public Page<LabWorkResponseDto> findAll(String name, String description, Pageable pageable) {
