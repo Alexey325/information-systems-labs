@@ -10,6 +10,7 @@ export interface Page<T> {
 }
 
 export interface FieldError {
+    record?: number;
     field: string;
     message: string;
 }

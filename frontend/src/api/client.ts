@@ -45,7 +45,9 @@ export function apiFetch<T>(
 ): Promise<T> {
     const method = (options.method ?? 'GET').toUpperCase();
     const headers = new Headers(options.headers);
-    headers.set('Content-Type', 'application/json');
+    if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+    }
 
     const csrfReady: Promise<string | null> = UNSAFE_METHODS.includes(method)
         ? ensureCsrfToken()

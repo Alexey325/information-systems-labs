@@ -32,6 +32,16 @@ export function createLabWork(dto: LabWorkRequestDto): Promise<LabWork> {
     });
 }
 
+export function importLabWorks(file: File): Promise<null> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    return apiFetch<null>('/labworks/import', {
+        method: 'POST',
+        body: formData,
+    });
+}
+
 export function updateLabWork(
     id: number,
     dto: LabWorkRequestDto,

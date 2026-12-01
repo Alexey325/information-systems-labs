@@ -48,6 +48,12 @@
     flex-wrap: wrap;
 }
 
+.actionsGroup {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 .filterField :global(.MuiOutlinedInput-root) {
     box-shadow: var(--shadow-small);
     background: #ffffff;

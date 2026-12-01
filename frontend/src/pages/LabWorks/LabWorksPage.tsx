@@ -26,6 +26,8 @@ import EditAccessTooltip from '../../components/EditAccessTooltip';
 import { useAuth } from '../../auth/AuthContext';
 import { useDataVersion } from '../../events/dataChanges';
 import LabWorkDialog from './LabWorkDialog';
+import LabWorkImportDialog from './LabWorkImportDialog';
+import ImportHistoryDialog from './ImportHistoryDialog';
 import styles from './LabWorksPage.module.css';
 
 type SortField = 'name' | 'description' | null;
@@ -60,6 +62,10 @@ function LabWorksPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingLabWork, setEditingLabWork] = useState<LabWork | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<LabWork | null>(null);
+    const [importDialog, setImportDialog] = useState<'upload' | 'history' | null>(
+        null,
+    );
+    const [importSucceeded, setImportSucceeded] = useState(false);
 
     useEffect(() => {
         let current = true;
@@ -114,6 +120,12 @@ function LabWorksPage() {
 
     function handleSaved() {
         setRefreshKey((k) => k + 1);
+    }
+
+    function handleImported() {
+        setImportDialog(null);
+        setImportSucceeded(true);
+        handleSaved();
     }
 
     function handleDeleteClick(lw: LabWork) {
@@ -172,18 +184,45 @@ function LabWorksPage() {
                         }}
                     />
                 </div>
-                <EditAccessTooltip>
-                    <Button
-                        variant="contained"
-                        onClick={handleAdd}
-                        disabled={!canEdit}
-                    >
-                        + Добавить LabWork
-                    </Button>
-                </EditAccessTooltip>
+                <div className={styles.actionsGroup}>
+                    <EditAccessTooltip>
+                        <Button
+                            variant="contained"
+                            onClick={handleAdd}
+                            disabled={!canEdit}
+                        >
+                            + Добавить LabWork
+                        </Button>
+                    </EditAccessTooltip>
+                    <EditAccessTooltip>
+                        <Button
+                            variant="outlined"
+                            onClick={() => {
+                                setImportSucceeded(false);
+                                setImportDialog('upload');
+                            }}
+                            disabled={!canEdit}
+                        >
+                            Импорт из JSON
+                        </Button>
+                    </EditAccessTooltip>
+                    {canEdit && (
+                        <Button onClick={() => setImportDialog('history')}>
+                            История импорта
+                        </Button>
+                    )}
+                </div>
             </Paper>
 
             {error && <Alert severity="error">{error}</Alert>}
+            {importSucceeded && (
+                <Alert
+                    severity="success"
+                    onClose={() => setImportSucceeded(false)}
+                >
+                    Импорт завершён
+                </Alert>
+            )}
 
             <Paper className={styles.tableCard}>
                 <TableContainer className={styles.tableScroll}>
@@ -353,6 +392,17 @@ function LabWorksPage() {
                 onClose={() => setDialogOpen(false)}
                 onSaved={handleSaved}
             />
+
+            {importDialog === 'upload' && (
+                <LabWorkImportDialog
+                    onClose={() => setImportDialog(null)}
+                    onImported={handleImported}
+                />
+            )}
+
+            {canEdit && importDialog === 'history' && (
+                <ImportHistoryDialog onClose={() => setImportDialog(null)} />
+            )}
 
             <ConfirmDialog
                 open={deleteTarget !== null}
