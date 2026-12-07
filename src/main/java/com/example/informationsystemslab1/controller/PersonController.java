@@ -3,6 +3,7 @@ package com.example.informationsystemslab1.controller;
 import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
 import com.example.informationsystemslab1.dto.request.update.UpdatePersonDto;
 import com.example.informationsystemslab1.dto.response.PersonResponseDto;
+import com.example.informationsystemslab1.service.EntityCreationService;
 import com.example.informationsystemslab1.service.PersonService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,14 +17,16 @@ import java.util.List;
 public class PersonController {
 
     private final PersonService personService;
+    private final EntityCreationService entityCreationService;
 
-    public PersonController(PersonService personService) {
+    public PersonController(PersonService personService, EntityCreationService entityCreationService) {
         this.personService = personService;
+        this.entityCreationService = entityCreationService;
     }
 
     @PostMapping
     public ResponseEntity<PersonResponseDto> create(@Valid @RequestBody CreatePersonDto dto) {
-        PersonResponseDto created = personService.create(dto);
+        PersonResponseDto created = entityCreationService.createPerson(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 

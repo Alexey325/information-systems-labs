@@ -15,6 +15,7 @@ import com.example.informationsystemslab1.repository.LabWorkRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -43,7 +44,7 @@ public class DisciplineService {
         this.events = events;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public DisciplineResponseDto create(CreateDisciplineDto dto) {
         requireAvailableName(dto.name(), null);
         Discipline saved = saveNewDiscipline(dto.name());

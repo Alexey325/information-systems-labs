@@ -4,7 +4,7 @@ import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
 import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
 import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
-import com.example.informationsystemslab1.service.LabWorkCreationService;
+import com.example.informationsystemslab1.service.EntityCreationService;
 import com.example.informationsystemslab1.service.LabWorkImportService;
 import com.example.informationsystemslab1.service.LabWorkService;
 import jakarta.validation.Valid;
@@ -25,22 +25,22 @@ import java.util.List;
 public class LabWorkController {
 
     private final LabWorkService labWorkService;
-    private final LabWorkCreationService labWorkCreationService;
+    private final EntityCreationService entityCreationService;
     private final LabWorkImportService labWorkImportService;
 
     public LabWorkController(
             LabWorkService labWorkService,
-            LabWorkCreationService labWorkCreationService,
+            EntityCreationService entityCreationService,
             LabWorkImportService labWorkImportService
     ) {
         this.labWorkService = labWorkService;
-        this.labWorkCreationService = labWorkCreationService;
+        this.entityCreationService = entityCreationService;
         this.labWorkImportService = labWorkImportService;
     }
 
     @PostMapping
     public ResponseEntity<LabWorkResponseDto> create(@Valid @RequestBody CreateLabWorkDto dto) {
-        LabWorkResponseDto created = labWorkCreationService.createWithRetry(dto);
+        LabWorkResponseDto created = entityCreationService.createLabWork(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 

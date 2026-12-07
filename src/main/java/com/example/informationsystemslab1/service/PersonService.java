@@ -17,6 +17,7 @@ import com.example.informationsystemslab1.repository.PersonRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
@@ -50,7 +51,7 @@ public class PersonService {
         this.events = events;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public PersonResponseDto create(CreatePersonDto dto) {
         requireAvailablePassportId(dto.passportID(), null);
         Location location = locationService.getEntityById(dto.locationId());

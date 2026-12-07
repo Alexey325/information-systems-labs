@@ -1,0 +1,57 @@
+package com.example.informationsystemslab1.service;
+
+import com.example.informationsystemslab1.dto.request.create.CreateDisciplineDto;
+import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
+import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
+import com.example.informationsystemslab1.dto.response.DisciplineResponseDto;
+import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
+import com.example.informationsystemslab1.dto.response.PersonResponseDto;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.springframework.stereotype.Service;
+
+import java.sql.SQLException;
+import java.time.Duration;
+
+@Service
+public class EntityCreationService {
+
+    private final LabWorkService labWorkService;
+    private final DisciplineService disciplineService;
+    private final PersonService personService;
+
+    private final RetryTemplate retryTemplate = new RetryTemplate(
+            RetryPolicy.builder()
+                    .maxRetries(2)
+                    .delay(Duration.ofMillis(25))
+                    .predicate(error -> {
+                        Throwable cause = NestedExceptionUtils.getMostSpecificCause(error);
+                        return cause instanceof SQLException sqlError
+                                && "40001".equals(sqlError.getSQLState());
+                    })
+                    .build()
+    );
+
+    public EntityCreationService(
+            LabWorkService labWorkService,
+            DisciplineService disciplineService,
+            PersonService personService
+    ) {
+        this.labWorkService = labWorkService;
+        this.disciplineService = disciplineService;
+        this.personService = personService;
+    }
+
+    public LabWorkResponseDto createLabWork(CreateLabWorkDto dto) {
+        return retryTemplate.invoke(() -> labWorkService.create(dto));
+    }
+
+    public DisciplineResponseDto createDiscipline(CreateDisciplineDto dto) {
+        return retryTemplate.invoke(() -> disciplineService.create(dto));
+    }
+
+    public PersonResponseDto createPerson(CreatePersonDto dto) {
+        return retryTemplate.invoke(() -> personService.create(dto));
+    }
+}
