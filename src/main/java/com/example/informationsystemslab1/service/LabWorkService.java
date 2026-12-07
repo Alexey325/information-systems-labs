@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -68,7 +69,7 @@ public class LabWorkService {
         this.importHistoryService = importHistoryService;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public LabWorkResponseDto create(CreateLabWorkDto dto) {
         Discipline discipline = disciplineService.getEntityById(dto.disciplineId());
         requireAvailableName(discipline.getId(), dto.name(), NO_EXCLUDED_WORK_ID);
