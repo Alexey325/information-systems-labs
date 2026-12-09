@@ -105,7 +105,7 @@ public class DisciplineService {
         return optionalDiscipline.get();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public DisciplineResponseDto update(Long id, UpdateDisciplineDto dto) {
         Discipline discipline = getEntityById(id);
         requireAvailableName(dto.name(), id);

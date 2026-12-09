@@ -4,7 +4,7 @@ import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
 import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
 import com.example.informationsystemslab1.dto.response.operations.NameCountDto;
-import com.example.informationsystemslab1.service.EntityCreationService;
+import com.example.informationsystemslab1.service.EntityWriteService;
 import com.example.informationsystemslab1.service.LabWorkImportService;
 import com.example.informationsystemslab1.service.LabWorkService;
 import jakarta.validation.Valid;
@@ -25,22 +25,22 @@ import java.util.List;
 public class LabWorkController {
 
     private final LabWorkService labWorkService;
-    private final EntityCreationService entityCreationService;
+    private final EntityWriteService entityWriteService;
     private final LabWorkImportService labWorkImportService;
 
     public LabWorkController(
             LabWorkService labWorkService,
-            EntityCreationService entityCreationService,
+            EntityWriteService entityWriteService,
             LabWorkImportService labWorkImportService
     ) {
         this.labWorkService = labWorkService;
-        this.entityCreationService = entityCreationService;
+        this.entityWriteService = entityWriteService;
         this.labWorkImportService = labWorkImportService;
     }
 
     @PostMapping
     public ResponseEntity<LabWorkResponseDto> create(@Valid @RequestBody CreateLabWorkDto dto) {
-        LabWorkResponseDto created = entityCreationService.createLabWork(dto);
+        LabWorkResponseDto created = entityWriteService.createLabWork(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -69,7 +69,7 @@ public class LabWorkController {
 
     @PutMapping("/{id}")
     public ResponseEntity<LabWorkResponseDto> update(@PathVariable Long id, @Valid @RequestBody UpdateLabWorkDto dto) {
-        LabWorkResponseDto updated = labWorkService.update(id, dto);
+        LabWorkResponseDto updated = entityWriteService.updateLabWork(id, dto);
         return ResponseEntity.ok(updated);
     }
 

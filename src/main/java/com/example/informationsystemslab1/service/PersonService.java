@@ -147,7 +147,7 @@ public class PersonService {
         return optionalPerson.get();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public PersonResponseDto update(Long id, UpdatePersonDto dto) {
         Person person = getEntityById(id);
         requireAvailablePassportId(dto.passportID(), id);

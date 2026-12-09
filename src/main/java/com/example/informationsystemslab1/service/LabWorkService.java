@@ -151,7 +151,7 @@ public class LabWorkService {
         return optionalLabWork.get();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public LabWorkResponseDto update(Long labWorkId, UpdateLabWorkDto dto) {
         LabWork labWork = getEntityById(labWorkId);
         Discipline oldDiscipline = labWork.getDiscipline();

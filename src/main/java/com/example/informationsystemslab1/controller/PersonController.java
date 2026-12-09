@@ -3,7 +3,7 @@ package com.example.informationsystemslab1.controller;
 import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
 import com.example.informationsystemslab1.dto.request.update.UpdatePersonDto;
 import com.example.informationsystemslab1.dto.response.PersonResponseDto;
-import com.example.informationsystemslab1.service.EntityCreationService;
+import com.example.informationsystemslab1.service.EntityWriteService;
 import com.example.informationsystemslab1.service.PersonService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,16 +17,16 @@ import java.util.List;
 public class PersonController {
 
     private final PersonService personService;
-    private final EntityCreationService entityCreationService;
+    private final EntityWriteService entityWriteService;
 
-    public PersonController(PersonService personService, EntityCreationService entityCreationService) {
+    public PersonController(PersonService personService, EntityWriteService entityWriteService) {
         this.personService = personService;
-        this.entityCreationService = entityCreationService;
+        this.entityWriteService = entityWriteService;
     }
 
     @PostMapping
     public ResponseEntity<PersonResponseDto> create(@Valid @RequestBody CreatePersonDto dto) {
-        PersonResponseDto created = entityCreationService.createPerson(dto);
+        PersonResponseDto created = entityWriteService.createPerson(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -42,7 +42,7 @@ public class PersonController {
 
     @PutMapping("/{id}")
     public ResponseEntity<PersonResponseDto> update(@PathVariable Long id, @Valid @RequestBody UpdatePersonDto dto) {
-        PersonResponseDto updated = personService.update(id, dto);
+        PersonResponseDto updated = entityWriteService.updatePerson(id, dto);
         return ResponseEntity.ok(updated);
     }
 

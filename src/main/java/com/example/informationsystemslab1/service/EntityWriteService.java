@@ -3,6 +3,9 @@ package com.example.informationsystemslab1.service;
 import com.example.informationsystemslab1.dto.request.create.CreateDisciplineDto;
 import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
 import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
+import com.example.informationsystemslab1.dto.request.update.UpdateDisciplineDto;
+import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
+import com.example.informationsystemslab1.dto.request.update.UpdatePersonDto;
 import com.example.informationsystemslab1.dto.response.DisciplineResponseDto;
 import com.example.informationsystemslab1.dto.response.LabWorkResponseDto;
 import com.example.informationsystemslab1.dto.response.PersonResponseDto;
@@ -15,7 +18,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 
 @Service
-public class EntityCreationService {
+public class EntityWriteService {
 
     private final LabWorkService labWorkService;
     private final DisciplineService disciplineService;
@@ -33,7 +36,7 @@ public class EntityCreationService {
                     .build()
     );
 
-    public EntityCreationService(
+    public EntityWriteService(
             LabWorkService labWorkService,
             DisciplineService disciplineService,
             PersonService personService
@@ -53,5 +56,17 @@ public class EntityCreationService {
 
     public PersonResponseDto createPerson(CreatePersonDto dto) {
         return retryTemplate.invoke(() -> personService.create(dto));
+    }
+
+    public LabWorkResponseDto updateLabWork(Long id, UpdateLabWorkDto dto) {
+        return retryTemplate.invoke(() -> labWorkService.update(id, dto));
+    }
+
+    public DisciplineResponseDto updateDiscipline(Long id, UpdateDisciplineDto dto) {
+        return retryTemplate.invoke(() -> disciplineService.update(id, dto));
+    }
+
+    public PersonResponseDto updatePerson(Long id, UpdatePersonDto dto) {
+        return retryTemplate.invoke(() -> personService.update(id, dto));
     }
 }

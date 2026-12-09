@@ -4,7 +4,7 @@ import com.example.informationsystemslab1.dto.request.create.CreateDisciplineDto
 import com.example.informationsystemslab1.dto.request.update.UpdateDisciplineDto;
 import com.example.informationsystemslab1.dto.response.DisciplineResponseDto;
 import com.example.informationsystemslab1.service.DisciplineService;
-import com.example.informationsystemslab1.service.EntityCreationService;
+import com.example.informationsystemslab1.service.EntityWriteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,16 +17,16 @@ import java.util.List;
 public class DisciplineController {
 
     private final DisciplineService disciplineService;
-    private final EntityCreationService entityCreationService;
+    private final EntityWriteService entityWriteService;
 
-    public DisciplineController(DisciplineService disciplineService, EntityCreationService entityCreationService) {
+    public DisciplineController(DisciplineService disciplineService, EntityWriteService entityWriteService) {
         this.disciplineService = disciplineService;
-        this.entityCreationService = entityCreationService;
+        this.entityWriteService = entityWriteService;
     }
 
     @PostMapping
     public ResponseEntity<DisciplineResponseDto> create(@Valid @RequestBody CreateDisciplineDto dto) {
-        DisciplineResponseDto created = entityCreationService.createDiscipline(dto);
+        DisciplineResponseDto created = entityWriteService.createDiscipline(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -42,7 +42,7 @@ public class DisciplineController {
 
     @PutMapping("/{id}")
     public ResponseEntity<DisciplineResponseDto> update(@PathVariable Long id, @Valid @RequestBody UpdateDisciplineDto dto) {
-        DisciplineResponseDto updated = disciplineService.update(id, dto);
+        DisciplineResponseDto updated = entityWriteService.updateDiscipline(id, dto);
         return ResponseEntity.ok(updated);
     }
 
