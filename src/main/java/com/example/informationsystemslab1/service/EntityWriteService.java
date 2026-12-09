@@ -3,6 +3,7 @@ package com.example.informationsystemslab1.service;
 import com.example.informationsystemslab1.dto.request.create.CreateDisciplineDto;
 import com.example.informationsystemslab1.dto.request.create.CreateLabWorkDto;
 import com.example.informationsystemslab1.dto.request.create.CreatePersonDto;
+import com.example.informationsystemslab1.dto.request.importing.LabWorkImportDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateDisciplineDto;
 import com.example.informationsystemslab1.dto.request.update.UpdateLabWorkDto;
 import com.example.informationsystemslab1.dto.request.update.UpdatePersonDto;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.List;
 
 @Service
 public class EntityWriteService {
@@ -48,6 +50,10 @@ public class EntityWriteService {
 
     public LabWorkResponseDto createLabWork(CreateLabWorkDto dto) {
         return retryTemplate.invoke(() -> labWorkService.create(dto));
+    }
+
+    public void importLabWorks(List<LabWorkImportDto> records, Long userId) {
+        retryTemplate.invoke(() -> labWorkService.importLabWorks(records, userId));
     }
 
     public DisciplineResponseDto createDiscipline(CreateDisciplineDto dto) {

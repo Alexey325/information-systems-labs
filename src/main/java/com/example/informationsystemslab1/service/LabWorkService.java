@@ -80,7 +80,7 @@ public class LabWorkService {
         return labWorkMapper.toDto(saved);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public void importLabWorks(List<LabWorkImportDto> records, Long userId) {
         validateImportRecords(records);
 

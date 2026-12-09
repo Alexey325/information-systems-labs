@@ -24,25 +24,25 @@ public class LabWorkImportService {
 
     private final JsonMapper jsonMapper;
     private final ApplicationUserService userService;
-    private final LabWorkService labWorkService;
+    private final EntityWriteService entityWriteService;
     private final ImportHistoryService importHistoryService;
 
     public LabWorkImportService(
             JsonMapper jsonMapper,
             ApplicationUserService userService,
-            LabWorkService labWorkService,
+            EntityWriteService entityWriteService,
             ImportHistoryService importHistoryService
     ) {
         this.jsonMapper = jsonMapper;
         this.userService = userService;
-        this.labWorkService = labWorkService;
+        this.entityWriteService = entityWriteService;
         this.importHistoryService = importHistoryService;
     }
 
     public void importFile(MultipartFile file, String username) {
         Long userId = userService.getByUsername(username).id();
         try {
-            labWorkService.importLabWorks(readImportFile(file), userId);
+            entityWriteService.importLabWorks(readImportFile(file), userId);
         } catch (RuntimeException importError) {
             try {
                 importHistoryService.saveResult(userId, ImportStatus.FAILED, null);
