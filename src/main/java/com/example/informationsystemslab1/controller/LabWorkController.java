@@ -75,7 +75,7 @@ public class LabWorkController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        labWorkService.delete(id);
+        entityWriteService.deleteLabWork(id);
         return ResponseEntity.noContent().build();
     }
 

@@ -69,4 +69,8 @@ public class EntityWriteService {
     public PersonResponseDto updatePerson(Long id, UpdatePersonDto dto) {
         return retryTemplate.invoke(() -> personService.update(id, dto));
     }
+
+    public void deleteLabWork(Long id) {
+        retryTemplate.invoke(() -> labWorkService.delete(id));
+    }
 }

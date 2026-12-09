@@ -181,7 +181,7 @@ public class LabWorkService {
         return labWorkMapper.toDto(saved);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
     public void delete(Long id) {
         LabWork labWork = getEntityById(id);
         Discipline discipline = labWork.getDiscipline();
