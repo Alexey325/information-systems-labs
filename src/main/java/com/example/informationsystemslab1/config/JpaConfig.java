@@ -1,7 +1,7 @@
 package com.example.informationsystemslab1.config;
 
-import com.example.informationsystemslab1.cache.LabWorkCacheStatistics;
 import com.example.informationsystemslab1.cache.LabWorkIdentityMap;
+import com.example.informationsystemslab1.cache.statistics.LabWorkCacheStatistics;
 import com.example.informationsystemslab1.entity.LabWork;
 import org.ehcache.CacheManager;
 import org.ehcache.config.builders.CacheConfigurationBuilder;
