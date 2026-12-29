@@ -52,6 +52,7 @@ public class LabWorkService {
     private final ApplicationEventPublisher events;
     private final Validator validator;
     private final ImportHistoryService importHistoryService;
+    private final ImportFileOperationService fileOperationService;
 
     public LabWorkService(
             LabWorkRepository labWorkRepository,
@@ -60,7 +61,8 @@ public class LabWorkService {
             LabWorkMapper labWorkMapper,
             ApplicationEventPublisher events,
             Validator validator,
-            ImportHistoryService importHistoryService
+            ImportHistoryService importHistoryService,
+            ImportFileOperationService fileOperationService
     ) {
         this.labWorkRepository = labWorkRepository;
         this.disciplineService = disciplineService;
@@ -69,6 +71,7 @@ public class LabWorkService {
         this.events = events;
         this.validator = validator;
         this.importHistoryService = importHistoryService;
+        this.fileOperationService = fileOperationService;
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -85,6 +88,9 @@ public class LabWorkService {
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey, Runnable onRollback) {
         registerRollbackCallback(onRollback);
+        if (objectKey != null) {
+            fileOperationService.lockInProgress(objectKey);
+        }
         validateImportRecords(records);
 
         int recordNumber = 1;
@@ -99,6 +105,9 @@ public class LabWorkService {
         }
 
         importHistoryService.saveResult(userId, ImportStatus.SUCCESS, records.size(), objectKey);
+        if (objectKey != null) {
+            fileOperationService.remove(objectKey);
+        }
         if (!records.isEmpty()) {
             events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE, LOCATIONS));
         }

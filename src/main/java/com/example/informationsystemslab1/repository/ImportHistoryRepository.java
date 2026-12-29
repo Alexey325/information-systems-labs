@@ -2,6 +2,7 @@ package com.example.informationsystemslab1.repository;
 
 import com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto;
 import com.example.informationsystemslab1.entity.ImportHistory;
+import com.example.informationsystemslab1.enums.ImportStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +13,8 @@ import java.util.Optional;
 
 @Repository
 public interface ImportHistoryRepository extends JpaRepository<ImportHistory, Long> {
+
+    boolean existsByObjectKeyAndStatus(String objectKey, ImportStatus status);
 
     Optional<ImportHistory> findByIdAndInitiatorId(Long id, Long initiatorId);
 

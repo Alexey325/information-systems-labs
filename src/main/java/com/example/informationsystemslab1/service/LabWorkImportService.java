@@ -29,6 +29,7 @@ public class LabWorkImportService {
     private final ApplicationUserService userService;
     private final EntityWriteService entityWriteService;
     private final ImportHistoryService importHistoryService;
+    private final ImportFileOperationService fileOperationService;
     private final Optional<S3ImportFileStorage> fileStorage;
 
     public LabWorkImportService(
@@ -36,12 +37,14 @@ public class LabWorkImportService {
             ApplicationUserService userService,
             EntityWriteService entityWriteService,
             ImportHistoryService importHistoryService,
+            ImportFileOperationService fileOperationService,
             Optional<S3ImportFileStorage> fileStorage
     ) {
         this.jsonMapper = jsonMapper;
         this.userService = userService;
         this.entityWriteService = entityWriteService;
         this.importHistoryService = importHistoryService;
+        this.fileOperationService = fileOperationService;
         this.fileStorage = fileStorage;
     }
 
@@ -49,8 +52,7 @@ public class LabWorkImportService {
         Long userId = userService.getByUsername(username).id();
         try {
             List<LabWorkImportDto> records = readImportFile(file);
-            String objectKey = fileStorage.map(storage -> saveImportFile(storage, file)).orElse(null);
-            entityWriteService.importLabWorks(records, userId, objectKey, () -> deleteImportFile(objectKey));
+            importRecords(records, userId, file);
         } catch (RuntimeException importError) {
             try {
                 importHistoryService.saveResult(userId, ImportStatus.FAILED, null, null);
@@ -61,25 +63,53 @@ public class LabWorkImportService {
         }
     }
 
-    private String saveImportFile(S3ImportFileStorage storage, MultipartFile file) {
+    private void importRecords(List<LabWorkImportDto> records, Long userId, MultipartFile file) {
+        if (fileStorage.isEmpty()) {
+            entityWriteService.importLabWorks(records, userId, null, () -> {});
+            return;
+        }
+
         String objectKey = "imports/" + UUID.randomUUID() + ".json";
         try {
-            storage.save(objectKey, file.getBytes());
-            return objectKey;
+            saveImportFile(fileStorage.get(), file, objectKey);
+            entityWriteService.importLabWorks(records, userId, objectKey, () -> deleteImportFile(objectKey));
+        } finally {
+            fileOperationService.finish(objectKey);
+        }
+    }
+
+    private void saveImportFile(S3ImportFileStorage storage, MultipartFile file, String objectKey) {
+        byte[] contents;
+        try {
+            contents = file.getBytes();
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read import file", ex);
+        }
+
+        fileOperationService.start(objectKey);
+        try {
+            storage.save(objectKey, contents);
+        } catch (RuntimeException uploadError) {
+            markCleanupPending(objectKey);
+            throw uploadError;
         }
     }
 
     private void deleteImportFile(String objectKey) {
-        if (objectKey == null) {
-            return;
-        }
-
         try {
-            fileStorage.ifPresent(storage -> storage.delete(objectKey));
+            fileStorage.orElseThrow().delete(objectKey);
+            fileOperationService.remove(objectKey);
         } catch (RuntimeException cleanupError) {
-            log.error("Could not delete import file {} after database rollback", objectKey, cleanupError);
+            log.error("Could not complete cleanup of import file {} after database rollback", objectKey, cleanupError);
+            markCleanupPending(objectKey);
+        }
+    }
+
+    private void markCleanupPending(String objectKey) {
+        try {
+            fileOperationService.markCleanupPending(objectKey);
+        } catch (RuntimeException journalError) {
+            log.error("Could not mark import file {} for cleanup", objectKey, journalError);
         }
     }
 
