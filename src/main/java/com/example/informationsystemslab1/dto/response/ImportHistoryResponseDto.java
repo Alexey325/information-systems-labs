@@ -6,6 +6,7 @@ public record ImportHistoryResponseDto(
         Long id,
         ImportStatus status,
         String username,
-        Integer importedCount
+        Integer importedCount,
+        boolean hasFile
 ) {
 }

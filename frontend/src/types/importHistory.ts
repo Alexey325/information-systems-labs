@@ -3,4 +3,5 @@ export interface ImportHistoryEntry {
     status: 'SUCCESS' | 'FAILED';
     username: string;
     importedCount: number | null;
+    hasFile: boolean;
 }

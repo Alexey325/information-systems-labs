@@ -17,7 +17,9 @@ public interface ImportHistoryRepository extends JpaRepository<ImportHistory, Lo
 
     @Query("""
             SELECT new com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto(
-                h.id, h.status, h.initiator.username, h.importedCount
+                h.id, h.status, h.initiator.username, h.importedCount,
+                CASE WHEN h.status = com.example.informationsystemslab1.enums.ImportStatus.SUCCESS
+                    AND h.objectKey IS NOT NULL THEN TRUE ELSE FALSE END
             )
             FROM ImportHistory h
             ORDER BY h.id DESC
@@ -26,7 +28,9 @@ public interface ImportHistoryRepository extends JpaRepository<ImportHistory, Lo
 
     @Query("""
             SELECT new com.example.informationsystemslab1.dto.response.ImportHistoryResponseDto(
-                h.id, h.status, h.initiator.username, h.importedCount
+                h.id, h.status, h.initiator.username, h.importedCount,
+                CASE WHEN h.status = com.example.informationsystemslab1.enums.ImportStatus.SUCCESS
+                    AND h.objectKey IS NOT NULL THEN TRUE ELSE FALSE END
             )
             FROM ImportHistory h
             WHERE h.initiator.id = :initiatorId

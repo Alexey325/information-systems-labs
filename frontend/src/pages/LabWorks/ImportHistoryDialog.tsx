@@ -93,6 +93,7 @@ function ImportHistoryDialog({ onClose }: { onClose: () => void }) {
                                     <TableCell align="right">
                                         Добавлено работ
                                     </TableCell>
+                                    <TableCell>Файл</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -125,13 +126,26 @@ function ImportHistoryDialog({ onClose }: { onClose: () => void }) {
                                                     ? entry.importedCount
                                                     : '—'}
                                             </TableCell>
+                                            <TableCell>
+                                                {entry.hasFile && (
+                                                    <Button
+                                                        component="a"
+                                                        href={`/api/import-history/${entry.id}/file`}
+                                                        download
+                                                        size="small"
+                                                        aria-label={`Скачать файл импорта ${entry.id}`}
+                                                    >
+                                                        Скачать
+                                                    </Button>
+                                                )}
+                                            </TableCell>
                                         </TableRow>
                                     );
                                 })}
                                 {history.entries.length === 0 && (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={4}
+                                            colSpan={5}
                                             align="center"
                                             sx={{ color: 'text.secondary' }}
                                         >
