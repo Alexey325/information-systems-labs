@@ -24,6 +24,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -81,7 +83,8 @@ public class LabWorkService {
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE)
-    public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey) {
+    public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey, Runnable onRollback) {
+        registerRollbackCallback(onRollback);
         validateImportRecords(records);
 
         int recordNumber = 1;
@@ -99,6 +102,17 @@ public class LabWorkService {
         if (!records.isEmpty()) {
             events.publishEvent(new DataChanged(LAB_WORKS, DISCIPLINES, PEOPLE, LOCATIONS));
         }
+    }
+
+    private void registerRollbackCallback(Runnable onRollback) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    onRollback.run();
+                }
+            }
+        });
     }
 
     private boolean isNameTaken(Long disciplineId, String name, long excludedId) {

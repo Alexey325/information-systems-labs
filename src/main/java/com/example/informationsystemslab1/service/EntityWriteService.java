@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class EntityWriteService {
@@ -52,8 +53,19 @@ public class EntityWriteService {
         return retryTemplate.invoke(() -> labWorkService.create(dto));
     }
 
-    public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey) {
-        retryTemplate.invoke(() -> labWorkService.importLabWorks(records, userId, objectKey));
+    public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey, Runnable compensateFile) {
+        AtomicBoolean lastAttemptRolledBack = new AtomicBoolean();
+        try {
+            retryTemplate.invoke(() -> {
+                lastAttemptRolledBack.set(false);
+                labWorkService.importLabWorks(records, userId, objectKey, () -> lastAttemptRolledBack.set(true));
+            });
+        } catch (RuntimeException importError) {
+            if (lastAttemptRolledBack.get()) {
+                compensateFile.run();
+            }
+            throw importError;
+        }
     }
 
     public DisciplineResponseDto createDiscipline(CreateDisciplineDto dto) {

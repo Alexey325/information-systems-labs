@@ -50,7 +50,7 @@ public class LabWorkImportService {
         try {
             List<LabWorkImportDto> records = readImportFile(file);
             String objectKey = fileStorage.map(storage -> saveImportFile(storage, file)).orElse(null);
-            entityWriteService.importLabWorks(records, userId, objectKey);
+            entityWriteService.importLabWorks(records, userId, objectKey, () -> deleteImportFile(objectKey));
         } catch (RuntimeException importError) {
             try {
                 importHistoryService.saveResult(userId, ImportStatus.FAILED, null, null);
@@ -68,6 +68,18 @@ public class LabWorkImportService {
             return objectKey;
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read import file", ex);
+        }
+    }
+
+    private void deleteImportFile(String objectKey) {
+        if (objectKey == null) {
+            return;
+        }
+
+        try {
+            fileStorage.ifPresent(storage -> storage.delete(objectKey));
+        } catch (RuntimeException cleanupError) {
+            log.error("Could not delete import file {} after database rollback", objectKey, cleanupError);
         }
     }
 

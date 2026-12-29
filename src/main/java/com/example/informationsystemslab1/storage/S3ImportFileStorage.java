@@ -6,6 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -36,7 +37,6 @@ public class S3ImportFileStorage {
         }
     }
 
-    /** Возвращает поток, который нужно закрыть после чтения. */
     public InputStream get(String objectKey) {
         var request = GetObjectRequest.builder()
                 .bucket(bucket)
@@ -49,6 +49,19 @@ public class S3ImportFileStorage {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Import file not found", ex);
         } catch (SdkException ex) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not read import file from object storage", ex);
+        }
+    }
+
+    public void delete(String objectKey) {
+        var request = DeleteObjectRequest.builder()
+                .bucket(bucket)
+                .key(objectKey)
+                .build();
+
+        try {
+            s3Client.deleteObject(request);
+        } catch (SdkException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not delete import file from object storage", ex);
         }
     }
 }
