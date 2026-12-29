@@ -28,6 +28,11 @@ dependencies {
         exclude group: 'com.sun.xml.bind', module: 'jaxb-xjc'
     }
     implementation 'org.ehcache:ehcache'
+    implementation('software.amazon.awssdk:s3:2.61.4') {
+        exclude group: 'software.amazon.awssdk', module: 'apache5-client'
+        exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+    }
+    implementation 'software.amazon.awssdk:url-connection-client:2.61.4'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     implementation 'org.mapstruct:mapstruct:1.6.3'

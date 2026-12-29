@@ -52,8 +52,8 @@ public class EntityWriteService {
         return retryTemplate.invoke(() -> labWorkService.create(dto));
     }
 
-    public void importLabWorks(List<LabWorkImportDto> records, Long userId) {
-        retryTemplate.invoke(() -> labWorkService.importLabWorks(records, userId));
+    public void importLabWorks(List<LabWorkImportDto> records, Long userId, String objectKey) {
+        retryTemplate.invoke(() -> labWorkService.importLabWorks(records, userId, objectKey));
     }
 
     public DisciplineResponseDto createDiscipline(CreateDisciplineDto dto) {

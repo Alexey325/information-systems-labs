@@ -2,6 +2,7 @@ package com.example.informationsystemslab1.service;
 
 import com.example.informationsystemslab1.dto.request.importing.LabWorkImportDto;
 import com.example.informationsystemslab1.enums.ImportStatus;
+import com.example.informationsystemslab1.storage.S3ImportFileStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class LabWorkImportService {
@@ -26,30 +29,45 @@ public class LabWorkImportService {
     private final ApplicationUserService userService;
     private final EntityWriteService entityWriteService;
     private final ImportHistoryService importHistoryService;
+    private final Optional<S3ImportFileStorage> fileStorage;
 
     public LabWorkImportService(
             JsonMapper jsonMapper,
             ApplicationUserService userService,
             EntityWriteService entityWriteService,
-            ImportHistoryService importHistoryService
+            ImportHistoryService importHistoryService,
+            Optional<S3ImportFileStorage> fileStorage
     ) {
         this.jsonMapper = jsonMapper;
         this.userService = userService;
         this.entityWriteService = entityWriteService;
         this.importHistoryService = importHistoryService;
+        this.fileStorage = fileStorage;
     }
 
     public void importFile(MultipartFile file, String username) {
         Long userId = userService.getByUsername(username).id();
         try {
-            entityWriteService.importLabWorks(readImportFile(file), userId);
+            List<LabWorkImportDto> records = readImportFile(file);
+            String objectKey = fileStorage.map(storage -> saveImportFile(storage, file)).orElse(null);
+            entityWriteService.importLabWorks(records, userId, objectKey);
         } catch (RuntimeException importError) {
             try {
-                importHistoryService.saveResult(userId, ImportStatus.FAILED, null);
+                importHistoryService.saveResult(userId, ImportStatus.FAILED, null, null);
             } catch (RuntimeException historyError) {
                 log.error("Could not save failed import history for user {}", userId, historyError);
             }
             throw importError;
+        }
+    }
+
+    private String saveImportFile(S3ImportFileStorage storage, MultipartFile file) {
+        String objectKey = "imports/" + UUID.randomUUID() + ".json";
+        try {
+            storage.save(objectKey, file.getBytes());
+            return objectKey;
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read import file", ex);
         }
     }
 

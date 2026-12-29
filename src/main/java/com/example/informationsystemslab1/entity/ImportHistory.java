@@ -25,4 +25,7 @@ public class ImportHistory {
 
     @Column(name = "imported_count")
     private Integer importedCount;
+
+    @Column(name = "object_key")
+    private String objectKey;
 }
