@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.Setter;
+import org.eclipse.persistence.annotations.Cache;
+import org.eclipse.persistence.annotations.CacheIsolationType;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -15,6 +17,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
+@Cache(isolation = CacheIsolationType.PROTECTED)
 public class LabWork {
 
     @Id

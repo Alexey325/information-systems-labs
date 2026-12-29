@@ -26,6 +26,7 @@ dependencies {
     implementation('org.eclipse.persistence:eclipselink:5.0.0') {
         exclude group: 'com.sun.xml.bind', module: 'jaxb-xjc'
     }
+    implementation 'org.ehcache:ehcache'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     implementation 'org.mapstruct:mapstruct:1.6.3'
